@@ -1,0 +1,73 @@
+# 🖼️ 28 نوفمبر 2026 (v44 مهمة 4): صور فوزي: تصنيف 1203 غير دوائي + 615 دوائي مقابل الشاردات (تعريف «صالحة» عند المكتب)، سحب الغايب واستبدال اللوجو/الدقة القليلة من متاجر بديلة. صور الأدوية مسموحة لفوزي بقرار المالك (drug_flag=true).
+name: 🖼️ [v44] صور فوزي
+
+on:
+  workflow_dispatch:
+    inputs:
+      pull:
+        description: '1 = اسحب/استبدل من المتاجر | 0 = تصنيف فقط'
+        default: '1'
+
+concurrency:
+  group: v44-fozi-images
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests pillow
+      - name: Classify
+        env:
+          TREASURE_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+          INPUT: v44_fozi_images_named.json
+          KEYS: need_image_non_drug,need_image_drug
+          ALLOW_DRUG: '1'
+          OUT_PREFIX: v44_fozi
+        run: python ali_images_classify.py
+      - name: Pull missing / replace from stores
+        if: github.event.inputs.pull == '1'
+        env:
+          TREASURE_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+          LIMIT: '0'
+          PUSH: '1'
+          CANDIDATES: v44_fozi_candidates.json
+          ROUND_TAG: foziV44_salla_
+        run: python salla_images.py
+      - name: Reclassify
+        if: github.event.inputs.pull == '1'
+        env:
+          TREASURE_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+          INPUT: v44_fozi_images_named.json
+          KEYS: need_image_non_drug,need_image_drug
+          ALLOW_DRUG: '1'
+          OUT_PREFIX: v44_fozi
+        run: |
+          cp data/v44_fozi_classification.json data/v44_fozi_classification_before_pull.json
+          rm -rf /tmp/ti0 /tmp/ti1 /tmp/ti2 /tmp/ti3 /tmp/ti4
+          python ali_images_classify.py
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
+          mkdir -p /tmp/keep && cp data/v44_fozi_*.json data/salla_images_report.json /tmp/keep/ 2>/dev/null || true
+          for i in 1 2 3 4 5; do
+            timeout 60 git fetch origin main && git reset -q --hard origin/main
+            cp /tmp/keep/* data/ 2>/dev/null || true
+            git add data/v44_fozi_*.json data/salla_images_report.json 2>/dev/null || true
+            git diff --cached --quiet && exit 0
+            git commit -q -m "🖼️ v44 صور فوزي: تقرير [vercel skip]"
+            timeout 60 git push origin HEAD:main && exit 0
+            sleep $((i * 3))
+          done
