@@ -266,7 +266,7 @@ jobs:
             # كل ساعة (كل رابع دورة) مش كل دورة - الملف كبير نسبيًا
             if [ $((CYCLE % 4)) -eq 1 ]; then
               REST_STORE_PATH="$GITHUB_WORKSPACE/data/rest_store/pos_store.json" ACTIVITY_PATH="$GITHUB_WORKSPACE/data/delivery_platform_activity.json" \
-                python platform_activity_from_store.py && FILES+=(data/delivery_platform_activity.json) || echo "⚠️ تحديث نشاط المنصات ما تمش"
+                python platform_activity_from_store.py && FILES+=(data/delivery_platform_activity.json data/jahez_note_activity.json) || echo "⚠️ تحديث نشاط المنصات ما تمش"
               # 10 نوفمبر 2026: بنود المبيعات الشهرية (صفحة النواقص) كانت بتتحدّث مرة بس يوميًا مع إعادة بناء الكاشات (فاتت 3 أيام 7-9 نوفمبر) - دلوقتي مع كل دورة رابعة (صفر طلبات، من المخزن)
               REST_STORE_PATH="$GITHUB_WORKSPACE/data/rest_store/pos_store.json" POS_SALES_DIR="$GITHUB_WORKSPACE/data/pos_sales" python pos_sales_from_store.py \
                 && FILES+=(data/pos_sales/2026-11.json data/pos_sales/2026-12.json data/pos_sales/2027-01.json data/pos_orders/2026-11.json data/pos_orders/2026-12.json data/pos_orders/2027-01.json) || echo "⚠️ بنود المبيعات ما اتحدّثتش"
