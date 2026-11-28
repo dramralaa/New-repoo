@@ -1,0 +1,70 @@
+# 🪞 28 نوفمبر 2026 (موافقة المالك، الآلية «أ»): نسخ ملفات بيانات لوحات دوم/فيرا المشتقة (بدون أسرار) إلى ريبو **خاص** عند مكتب 3pi.
+# - لقطة واحدة فقط (commit يتيم يُدفع بـforce إلى فرع `snapshot`) → لا تضخم في حجم الريبو ولا سجل طويل.
+# - يحتاج: سر `C3PI_DATA_TOKEN` (توكن GitHub بصلاحية Contents:Write على الريبو الهدف فقط، مع تاريخ انتهاء) + متغير `C3PI_DATA_REPO` بالشكل owner/name.
+# - بدونهما: لا يفعل شيئًا (يخرج بنجاح مع تنبيه). قراءة فقط من ريبونا؛ لا يلمس جوليب ولا المنصات.
+# - الملفات: لقطة LIVE وكاشات اللوحة والصحة والمخزون والمبيعات الشهرية والمنتجات وملفات الإعدادات (القوائم)، **بدون** rest_store الكامل وبدون أي ملف فيه أسرار.
+name: 🪞 [3PI] مرآة بيانات اللوحات للمكتب
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/20 * * * *'
+
+concurrency:
+  group: c3pi-data-mirror
+  cancel-in-progress: true
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check config
+        id: cfg
+        env:
+          T: ${{ secrets.C3PI_DATA_TOKEN }}
+          R: ${{ vars.C3PI_DATA_REPO }}
+        run: |
+          if [ -z "$T" ] || [ -z "$R" ]; then echo "ℹ️ C3PI_DATA_TOKEN أو C3PI_DATA_REPO غير مضبوط - لا شيء يُنسخ"; echo "go=0" >> "$GITHUB_OUTPUT"; else echo "go=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.go == '1'
+        with:
+          repository: dramralaa/juleb-daily-report
+          ref: claude/assortment-webhook-discovery-a4mxc6
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          path: src_branch
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.go == '1'
+        with:
+          repository: dramralaa/juleb-daily-report
+          ref: main
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          path: src_main
+      - name: Build snapshot
+        if: steps.cfg.outputs.go == '1'
+        run: |
+          mkdir -p snap/doom_trial_report snap/data
+          # فرع البيانات (الأحدث لكاشات اللوحة و LIVE)
+          cp -r src_branch/doom_trial_report/data_cache snap/doom_trial_report/ 2>/dev/null || true
+          cp -r src_branch/data/live snap/data/ 2>/dev/null || true
+          for f in stock_balance.json products.json; do cp src_branch/data/$f snap/data/ 2>/dev/null || cp src_main/data/$f snap/data/ 2>/dev/null || true; done
+          cp -r src_branch/data/pos_sales snap/data/ 2>/dev/null || cp -r src_main/data/pos_sales snap/data/ 2>/dev/null || true
+          cp -r src_main/data/health snap/data/ 2>/dev/null || true
+          cp -r src_main/data/commission_lists snap/data/ 2>/dev/null || true
+          cp src_main/data/master_catalog.json snap/data/ 2>/dev/null || true
+          for f in excluded_delivery_products otc_medicine_allowlist platform_price_overrides delivery_open_windows product_decisions_master doom_new_items_category_ok vat_overrides; do cp src_main/data/$f.json snap/data/ 2>/dev/null || true; done
+          cp src_main/doom_trial_report/wasfaty_items.json snap/doom_trial_report/ 2>/dev/null || true
+          # سلامة: ممنوع أي ملف فيه أنماط أسرار
+          if grep -rIlE "ghp_|github_pat_[A-Za-z0-9_]{20}|eyJ[A-Za-z0-9_-]{30}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30}" snap; then echo "::error::وُجد نمط سر - توقف"; exit 1; fi
+          du -sh snap
+          date -u +%FT%TZ > snap/MIRROR_AT.txt
+      - name: Push snapshot (force, orphan)
+        if: steps.cfg.outputs.go == '1'
+        env:
+          T: ${{ secrets.C3PI_DATA_TOKEN }}
+          R: ${{ vars.C3PI_DATA_REPO }}
+        run: |
+          cd snap && git init -q -b snapshot && git config user.name "mirror-bot" && git config user.email "mirror-bot@users.noreply.github.com"
+          git add -A && git commit -q -m "mirror $(date -u +%FT%TZ)"
+          git push -q --force "https://x-access-token:${T}@github.com/${R}.git" snapshot
+          echo "✅ pushed to ${R}:snapshot"
