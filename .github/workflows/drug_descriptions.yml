@@ -1,0 +1,38 @@
+# 🧴 سحب وصف الأدوية من صفحات متاجر الحصاد (نقل حرفي، ثقة منخفضة). أولوية: أدوية فوزي ثم باقي الأدوية.
+name: 🧴 سحب وصف الأدوية من المتاجر
+on:
+  workflow_dispatch:
+    inputs:
+      max_min:
+        description: 'أقصى وقت بالدقائق'
+        default: '200'
+concurrency:
+  group: drug-descriptions
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 230
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests beautifulsoup4
+      - name: Harvest
+        env:
+          INPUT: drug_desc_candidates.json
+          OUT: data/drug_descriptions.json
+          MAX_MIN: ${{ github.event.inputs.max_min }}
+        run: python store_descriptions_harvest.py
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
+          mkdir -p /tmp/keep && cp data/drug_descriptions.json /tmp/keep/ 2>/dev/null || true
+          for i in 1 2 3 4 5; do timeout 60 git fetch origin main && git reset -q --hard origin/main; cp /tmp/keep/* data/ 2>/dev/null || true; git add data/drug_descriptions.json 2>/dev/null || true; git diff --cached --quiet && exit 0; git commit -q -m "وصف أدوية من المتاجر [vercel skip]"; timeout 60 git push origin HEAD:main && exit 0; sleep $((i*3)); done
