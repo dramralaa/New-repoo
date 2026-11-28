@@ -1,0 +1,25 @@
+name: 🔎 [فحص] قائمة أدوية SFDA
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests
+      - run: python sfda_probe.py
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
+          mkdir -p /tmp/keep && cp data/sfda_probe.json /tmp/keep/ 2>/dev/null || true
+          for i in 1 2 3; do timeout 60 git fetch origin main && git reset -q --hard origin/main; cp /tmp/keep/* data/ 2>/dev/null || true; git add data/sfda_probe.json 2>/dev/null || true; git diff --cached --quiet && exit 0; git commit -q -m "sfda probe [vercel skip]"; timeout 60 git push origin HEAD:main && exit 0; sleep 3; done
