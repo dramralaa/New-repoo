@@ -9,6 +9,12 @@ on:
       push:
         description: '1 = ادفع للشاردات | 0 = بدون دفع'
         default: '1'
+      candidates:
+        description: 'ملف المرشحين داخل data/ (افتراضي الجولة 13)'
+        default: 'salla_round13_candidates.json'
+      round_tag:
+        description: 'بادئة اسم الـmanifest'
+        default: 'round13_salla_'
 
 concurrency:
   group: salla-images
@@ -34,6 +40,8 @@ jobs:
           LOG_GH_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
           LIMIT: ${{ github.event.inputs.limit }}
           PUSH: ${{ github.event.inputs.push }}
+          CANDIDATES: ${{ github.event.inputs.candidates }}
+          ROUND_TAG: ${{ github.event.inputs.round_tag }}
         run: python silent_run.py salla_images.py
       - name: Commit report
         if: always()
