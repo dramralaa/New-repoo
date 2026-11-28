@@ -1,0 +1,66 @@
+# 🖼️ 28 نوفمبر 2026 (v44 مهمة 1): تصنيف أصناف علي الناقصة صور على جاهز مقابل الشاردات، وسحب الغايب من متاجر الحصاد بنفس بوابات الجودة.
+name: 🖼️ [v44] صور علي الناقصة
+
+on:
+  workflow_dispatch:
+    inputs:
+      pull:
+        description: '1 = اسحب الغايب من المتاجر وادفعه للشاردات | 0 = تصنيف فقط'
+        default: '1'
+
+concurrency:
+  group: v44-ali-images
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests pillow
+      - name: Classify against live shards
+        env:
+          TREASURE_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+        run: python ali_images_classify.py
+      - name: Pull missing from stores
+        if: github.event.inputs.pull == '1'
+        env:
+          TREASURE_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+          LIMIT: '0'
+          PUSH: '1'
+          CANDIDATES: ali_round_candidates.json
+          ROUND_TAG: aliV44_salla_
+        run: python salla_images.py
+      - name: Reclassify (after pull)
+        if: github.event.inputs.pull == '1'
+        env:
+          TREASURE_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+        run: |
+          rm -rf /tmp/ti0 /tmp/ti1 /tmp/ti2 /tmp/ti3 /tmp/ti4
+          cp data/v44_ali_classification.json /tmp/before.json
+          python ali_images_classify.py
+          cp /tmp/before.json data/v44_ali_classification_before_pull.json
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
+          mkdir -p /tmp/keep && cp data/v44_ali_*.json data/ali_round_candidates.json data/salla_images_report.json /tmp/keep/ 2>/dev/null || true
+          for i in 1 2 3 4 5; do
+            timeout 60 git fetch origin main && git reset -q --hard origin/main
+            cp /tmp/keep/* data/ 2>/dev/null || true
+            git add data/v44_ali_*.json data/ali_round_candidates.json data/salla_images_report.json 2>/dev/null || true
+            git diff --cached --quiet && exit 0
+            git commit -q -m "🖼️ v44 صور علي: تقرير [vercel skip]"
+            timeout 60 git push origin HEAD:main && exit 0
+            sleep $((i * 3))
+          done
