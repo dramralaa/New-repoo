@@ -1,0 +1,49 @@
+name: workflow-doom_shifty_labels_catalog
+
+# 🏷️ كتالوج ملصقات الرف → شيفتي. يومي (02:10 الرياض) + فحص خفيف كل 30 دقيقة: لو الصيدلي طلب «سحب تحديث الأسعار» (قفل 72 ساعة على الخادم) يرفع فورًا.
+# لا يقرأ من جوليب: يعيد بناء الكتالوج من آخر data/products.json (اللي بيتحدّث بالمسار المعتاد) ويرفعه.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '10 23 * * *'
+    - cron: '7,37 * * * *'
+
+concurrency:
+  group: doom-shifty-labels-catalog
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests cryptography
+      - name: Push labels catalog to Shifty
+        env:
+          LOG_GH_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+          HS_PORTAL_PASS: ${{ secrets.HS_PORTAL_PASS }}
+          ONLY_IF_REQUESTED: ${{ github.event.schedule == '7,37 * * * *' && '1' || '0' }}
+        run: python silent_run.py shifty_labels_catalog_push.py
+      - name: Commit catalog + price history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
+          mkdir -p /tmp/keep; cp data/labels_catalog.json data/labels_price_history.json /tmp/keep/ 2>/dev/null || exit 0
+          for i in 1 2 3 4 5; do
+            timeout 60 git fetch origin main && git reset -q --hard origin/main
+            cp /tmp/keep/labels_catalog.json /tmp/keep/labels_price_history.json data/
+            git add data/labels_catalog.json data/labels_price_history.json
+            git diff --cached --quiet && exit 0
+            git commit -q -m "🏷️ كتالوج ملصقات الرف [vercel skip]"
+            timeout 60 git push origin HEAD:main && exit 0
+            sleep $((i * 5 + RANDOM % 10))
+          done
