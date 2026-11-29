@@ -54,6 +54,9 @@ jobs:
           cp src_main/data/master_catalog.json snap/data/ 2>/dev/null || true
           for f in excluded_delivery_products otc_medicine_allowlist platform_price_overrides delivery_open_windows product_decisions_master doom_new_items_category_ok vat_overrides; do cp src_main/data/$f.json snap/data/ 2>/dev/null || true; done
           cp src_main/doom_trial_report/wasfaty_items.json snap/doom_trial_report/ 2>/dev/null || true
+          # 29 نوفمبر (طلب كلود التجاري v45): ملفات فيرا (vera_*) كلها (JSON/CSV أقل من 3MB) + قوائم فيرا في data/ — بدون أسرار (الفحص تحت)
+          for f in src_main/data/vera_*.json src_main/data/vera_*.csv src_branch/data/vera_*.json; do [ -f "$f" ] && [ "$(stat -c%s "$f")" -lt 3000000 ] && cp "$f" snap/data/ 2>/dev/null; done || true
+          cp -r src_main/data/vera snap/data/ 2>/dev/null || true
           # سلامة: ممنوع أي ملف فيه أنماط أسرار
           if grep -rIlE "ghp_|github_pat_[A-Za-z0-9_]{20}|eyJ[A-Za-z0-9_-]{30}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30}" snap; then echo "::error::وُجد نمط سر - توقف"; exit 1; fi
           du -sh snap
