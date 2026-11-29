@@ -75,3 +75,20 @@ jobs:
             sleep $((i*3))
           done
           exit 1
+      # 30-11: التطبيق الرئيسي (صفحة ✅ أداء الموردين) بيقرا من main - نسخة من نفس الكاش لـ main (كان واقف عند 15-11)
+      - name: Copy cache to main
+        if: always()
+        run: |
+          F=doom_trial_report/data_cache/purchase_receipts.json; [ -f "$F" ] || exit 0
+          cp "$F" /tmp/pr.json
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            timeout 60 git fetch origin main && git checkout -q -B to_main origin/main
+            cp /tmp/pr.json "$F" && git add "$F"
+            git diff --cached --quiet && exit 0
+            git commit -q -m "🧾 فواتير الاستلام → main (صفحة أداء الموردين) [vercel skip]"
+            timeout 60 git push origin HEAD:main && exit 0
+            sleep $((i*3))
+          done
+          exit 1
