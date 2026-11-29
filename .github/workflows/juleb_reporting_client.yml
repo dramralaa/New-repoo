@@ -38,8 +38,8 @@ jobs:
           FILTERS_JSON: ${{ inputs.filters_json }}
           JULEB_REPORT_USER: ${{ secrets.JULEB_REPORT_USER }}
           JULEB_REPORT_PASS: ${{ secrets.JULEB_REPORT_PASS }}
-          JULEB_USER: ${{ secrets.JULEB_USER }}
-          JULEB_PASS: ${{ secrets.JULEB_PASS }}
+          JULEB_REPORT_USER2: ${{ secrets.JULEB_REPORT_USER2 }}
+          JULEB_REPORT_PASS2: ${{ secrets.JULEB_REPORT_PASS2 }}
         run: |
           case ",$(echo "$PLATFORM_PAUSE" | tr 'A-Z;' 'a-z,')," in *,juleb,*|*,all,*) echo "⛔ زرار الإيقاف مفعّل"; exit 0;; esac
           python juleb_reporting_client.py
