@@ -50,10 +50,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
-          mkdir -p /tmp/s && cp data/hs_promo_batch_vera.json data/vera_hs_offers_done.json /tmp/s/ 2>/dev/null || exit 0
+          mkdir -p /tmp/s
+          cp data/hs_promo_batch_vera.json /tmp/s/ 2>/dev/null || true
+          cp data/vera_hs_offers_done.json /tmp/s/ 2>/dev/null || true
+          ls /tmp/s | grep -q . || exit 0
           for i in 1 2 3 4 5; do
             timeout 60 git fetch origin main && git reset -q --hard origin/main
-            cp /tmp/s/* data/ && git add data/hs_promo_batch_vera.json data/vera_hs_offers_done.json 2>/dev/null
+            cp /tmp/s/* data/ && git add data/hs_promo_batch_vera.json data/vera_hs_offers_done.json 2>/dev/null || git add data/hs_promo_batch_vera.json
             git diff --cached --quiet && exit 0
             git commit -q -m "🏷️ عروض فيرا هنجر - نتيجة [vercel skip]"
             timeout 60 git push origin HEAD:main && exit 0
