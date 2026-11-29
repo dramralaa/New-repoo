@@ -1,0 +1,62 @@
+name: 🏷️ [VERA] عروض هنجر بدفعات (نفس عروض جاهز)
+
+# 29-11: validate قراءة بس (ALL أو دفعة). create دفعة واحدة، CONFIRM=CREATE-BATCH، فترة 30-11 → 30-12 (الرياض).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [validate, create]
+        default: validate
+      batch:
+        description: 'ALL أو رقم دفعة مثل V1-10%-1'
+        default: 'ALL'
+      confirm:
+        description: 'CREATE-BATCH للإنشاء بس'
+        default: ''
+
+concurrency:
+  group: hs-promo-ops
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          ref: main
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests cryptography
+      - name: Run
+        env:
+          MODE: ${{ inputs.mode }}
+          BATCH: ${{ inputs.batch }}
+          CONFIRM: ${{ inputs.confirm }}
+          LOG_GH_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+          HS_PORTAL_USER: ${{ secrets.HS_PORTAL_USER }}
+          HS_PORTAL_PASS: ${{ secrets.HS_PORTAL_PASS }}
+          VERA_HS_PORTAL_USER: ${{ secrets.VERA_HS_PORTAL_USER }}
+          VERA_HS_PORTAL_PASS: ${{ secrets.VERA_HS_PORTAL_PASS }}
+        run: python silent_run.py hs_promo_batch.py
+      - name: Commit result
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
+          mkdir -p /tmp/s && cp data/hs_promo_batch_vera.json data/vera_hs_offers_done.json /tmp/s/ 2>/dev/null || exit 0
+          for i in 1 2 3 4 5; do
+            timeout 60 git fetch origin main && git reset -q --hard origin/main
+            cp /tmp/s/* data/ && git add data/hs_promo_batch_vera.json data/vera_hs_offers_done.json 2>/dev/null
+            git diff --cached --quiet && exit 0
+            git commit -q -m "🏷️ عروض فيرا هنجر - نتيجة [vercel skip]"
+            timeout 60 git push origin HEAD:main && exit 0
+            sleep $((i * 3))
+          done
+          exit 1
