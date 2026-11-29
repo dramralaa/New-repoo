@@ -1,0 +1,62 @@
+name: "📊 [JULEB] خدمة التقارير (check / run)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [check, run]
+        default: check
+      report_id:
+        default: ''
+      filters_json:
+        default: '[]'
+
+concurrency:
+  group: juleb-reporting-client
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          ref: main
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests
+      - name: Run
+        env:
+          PLATFORM_PAUSE: ${{ vars.PLATFORM_PAUSE }}
+          MODE: ${{ inputs.mode }}
+          REPORT_ID: ${{ inputs.report_id }}
+          FILTERS_JSON: ${{ inputs.filters_json }}
+          JULEB_REPORT_USER: ${{ secrets.JULEB_REPORT_USER }}
+          JULEB_REPORT_PASS: ${{ secrets.JULEB_REPORT_PASS }}
+          JULEB_USER: ${{ secrets.JULEB_USER }}
+          JULEB_PASS: ${{ secrets.JULEB_PASS }}
+        run: |
+          case ",$(echo "$PLATFORM_PAUSE" | tr 'A-Z;' 'a-z,')," in *,juleb,*|*,all,*) echo "⛔ زرار الإيقاف مفعّل"; exit 0;; esac
+          python juleb_reporting_client.py
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
+          F=data/juleb_api/reporting_client_result.json; [ -f "$F" ] || exit 0
+          cp "$F" /tmp/r.json
+          for i in 1 2 3 4 5; do
+            timeout 60 git fetch origin main && git reset -q --hard origin/main
+            cp /tmp/r.json "$F" && git add "$F"
+            git diff --cached --quiet && exit 0
+            git commit -q -m "📊 نتيجة خدمة التقارير [vercel skip]"
+            timeout 60 git push origin HEAD:main && exit 0
+            sleep $((i * 3))
+          done
+          exit 1
