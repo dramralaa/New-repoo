@@ -1,0 +1,98 @@
+name: "🌙 [DOOM] تقارير جوليب الليلية (تدقيق + مطابقة)"
+
+# 30-11 (طلب صاحب المشروع): تقرير واحد لكل نوع كل ليلة 03:41 الرياض - تقارير جوليب عبر خدمة التقارير (يوزر قراءة).
+# 1) POS Sales Details للشهر (سطور الخصومات/العروض/المرتجعات/الآجل + ملخص) 2) Inventory Adjustment (Details) آخر 90 يوم
+# 3) Branch Activity أمس 4) Pharmacist Commission Report Details للشهر 5) Sales By Category - New للشهر
+on:
+  schedule:
+    - cron: '41 0 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: juleb-reporting-client
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PLATFORM_PAUSE: ${{ vars.PLATFORM_PAUSE }}
+      MODE: run
+      BRAND: doom
+      JULEB_REPORT_USER: ${{ secrets.JULEB_REPORT_USER }}
+      JULEB_REPORT_PASS: ${{ secrets.JULEB_REPORT_PASS }}
+      JULEB_REPORT_USER2: ${{ secrets.JULEB_REPORT_USER2 }}
+      JULEB_REPORT_PASS2: ${{ secrets.JULEB_REPORT_PASS2 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          ref: main
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests openpyxl
+      - name: Pause check
+        run: |
+          case ",$(echo "$PLATFORM_PAUSE" | tr 'A-Z;' 'a-z,')," in *,juleb,*|*,all,*) echo "⛔ زرار الإيقاف مفعّل"; exit 1;; esac
+      - name: POS Sales Details (audit rows, month)
+        continue-on-error: true
+        env:
+          REPORT_ID: 6568dab1b900c09297d98768
+          START: MONTH
+          ROW_FILTER: audit
+          OUT_NAME: doom_pos_audit_mtd
+          FILTERS_JSON: '[["pos_order.date_order", ">=", "{FROM}"], ["pos_order.date_order", "<=", "{TO}"], ["pos_order.company_id", "in", [1, 8, 9, 10]]]'
+          ADDITIONAL_JSON: '[{"accessor": "pos_order_line.cost_price", "title": "Cost Price"}]'
+        run: python juleb_reporting_client.py
+      - name: Inventory Adjustment (Details) 90d
+        continue-on-error: true
+        env:
+          REPORT_ID: 657f43a38735da969467bf30
+          DAYS: '90'
+          OUT_NAME: doom_inventory_adjustments
+          FILTERS_JSON: '[["stock_inventory.date", ">=", "{FROM}"], ["stock_inventory.date", "<=", "{TO}"], ["stock_inventory.company_id", "in", [1, 8, 9, 10]]]'
+        run: python juleb_reporting_client.py
+      - name: Branch Activity (yesterday)
+        continue-on-error: true
+        env:
+          REPORT_ID: 635e8c8c8124752209c00387
+          DAYS: '1'
+          OUT_NAME: doom_branch_activity
+          FILTERS_JSON: '[["date", ">=", "{FROM}"], ["date", "<=", "{TO}"], ["company_id", "in", [1, 8, 9, 10]]]'
+        run: python juleb_reporting_client.py
+      - name: Pharmacist Commission Report Details (month)
+        continue-on-error: true
+        env:
+          REPORT_ID: 657e9b5bb03a990759f3c905
+          START: MONTH
+          OUT_NAME: doom_pharmacist_commission_mtd
+          FILTERS_JSON: '[["pos_order.date_order", ">=", "{FROM}"], ["pos_order.date_order", "<=", "{TO}"], ["pos_order.company_id", "in", [1, 8, 9, 10]]]'
+        run: python juleb_reporting_client.py
+      - name: Sales By Category - New (month)
+        continue-on-error: true
+        env:
+          REPORT_ID: 658db9a463d467d143d2109d
+          START: MONTH
+          OUT_NAME: doom_sales_by_category_mtd
+          FILTERS_JSON: '[["pos_order.date_order", ">=", "{FROM}"], ["pos_order.date_order", "<=", "{TO}"], ["pos_order.company_id", "in", [1, 8, 9, 10]]]'
+        run: python juleb_reporting_client.py
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
+          mkdir -p /tmp/rep && cp data/juleb_reports/doom_*.json /tmp/rep/ 2>/dev/null || true
+          ls /tmp/rep | grep -q . || exit 0
+          for i in 1 2 3 4 5; do
+            timeout 60 git fetch origin main && git reset -q --hard origin/main
+            mkdir -p data/juleb_reports && cp /tmp/rep/* data/juleb_reports/ && git add data/juleb_reports/
+            git diff --cached --quiet && exit 0
+            git commit -q -m "🌙 تقارير جوليب الليلية [vercel skip]"
+            timeout 60 git push origin HEAD:main && exit 0
+            sleep $((i * 3))
+          done
+          exit 1
