@@ -82,7 +82,7 @@ jobs:
           cp "$F" /tmp/r.json; cp data/juleb_api/reports_catalog.json /tmp/cat.json 2>/dev/null || true
           mkdir -p /tmp/rep && cp data/juleb_reports/*.json /tmp/rep/ 2>/dev/null || true
           for i in 1 2 3 4 5; do
-            timeout 60 git fetch origin main && git reset -q --hard origin/main
+            { timeout 120 git fetch origin main && git reset -q --hard origin/main; } || { sleep $((i * 5)); continue; }
             cp /tmp/cat.json data/juleb_api/reports_catalog.json 2>/dev/null || true; cp /tmp/r.json "$F" && mkdir -p data/juleb_reports && cp /tmp/rep/* data/juleb_reports/ 2>/dev/null || true; git add "$F" data/juleb_reports/ data/juleb_api/reports_catalog.json 2>/dev/null || git add "$F" data/juleb_reports/
             git diff --cached --quiet && exit 0
             git commit -q -m "📊 نتيجة خدمة التقارير [vercel skip]"

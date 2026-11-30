@@ -84,7 +84,7 @@ jobs:
           mkdir -p /tmp/rep && cp data/juleb_reports/doom_*.json /tmp/rep/ 2>/dev/null || true
           ls /tmp/rep | grep -q . || exit 0
           for i in 1 2 3 4 5; do
-            timeout 60 git fetch origin main && git reset -q --hard origin/main
+            { timeout 120 git fetch origin main && git reset -q --hard origin/main; } || { sleep $((i * 5)); continue; }
             mkdir -p data/juleb_reports && cp /tmp/rep/* data/juleb_reports/ && git add data/juleb_reports/
             git diff --cached --quiet && exit 0
             git commit -q -m "🌙 تقارير جوليب الليلية [vercel skip]"
