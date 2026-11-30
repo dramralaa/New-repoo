@@ -35,7 +35,7 @@ jobs:
           git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
           mkdir -p /tmp/keep && cp data/product_commission_rest.json /tmp/keep/ 2>/dev/null || true
           for i in 1 2 3 4 5; do
-            timeout 60 git fetch origin main && git reset -q --hard origin/main
+            { timeout 120 git fetch origin main && git reset -q --hard origin/main; } || { sleep $((i * 5)); continue; }
             cp /tmp/keep/* data/ 2>/dev/null || true
             git add data/product_commission_rest.json 2>/dev/null || true
             git diff --cached --quiet && exit 0
