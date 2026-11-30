@@ -66,6 +66,14 @@ jobs:
           OUT_NAME: doom_pharmacist_commission_mtd
           FILTERS_JSON: '[["pos_order.date_order", ">=", "{FROM}"], ["pos_order.date_order", "<=", "{TO}"], ["pos_order.company_id", "in", [1, 8, 9, 10]]]'
         run: python juleb_reporting_client.py
+      - name: Product commission list (product master, all items)
+        continue-on-error: true
+        env:
+          REPORT_ID: 63ff01a38d7b03210d8015f2
+          OUT_NAME: doom_product_commission_list
+          FILTERS_JSON: NONE
+          ADDITIONAL_JSON: '[{"accessor":"product.pharmacist_commission","title":"Pharmacist Commission"},{"accessor":"product.barcode","title":"Barcode"}]'
+        run: python juleb_reporting_client.py
       - name: Sales By Category - New (month)
         continue-on-error: true
         env:
