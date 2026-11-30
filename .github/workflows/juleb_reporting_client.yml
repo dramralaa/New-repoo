@@ -12,7 +12,7 @@ on:
         default: doom
       mode:
         type: choice
-        options: [check, run, describe]
+        options: [check, run, describe, fields]
         default: check
       report_id:
         default: ''
