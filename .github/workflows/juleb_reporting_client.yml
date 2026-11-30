@@ -14,6 +14,12 @@ on:
         default: ''
       filters_json:
         default: '[]'
+      additional_json:
+        default: '[]'
+      start:
+        default: ''
+      end:
+        default: ''
       days:
         default: '120'
       out_name:
@@ -44,6 +50,9 @@ jobs:
           REPORT_ID: ${{ inputs.report_id || '6a997978c252d74ed72dad59' }}
           FILTERS_JSON: ${{ inputs.filters_json || '[]' }}
           DAYS: ${{ inputs.days || '120' }}
+          ADDITIONAL_JSON: ${{ inputs.additional_json || '[]' }}
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
           OUT_NAME: ${{ inputs.out_name || 'vendor_receipts_details' }}
           JULEB_REPORT_USER: ${{ secrets.JULEB_REPORT_USER }}
           JULEB_REPORT_PASS: ${{ secrets.JULEB_REPORT_PASS }}
