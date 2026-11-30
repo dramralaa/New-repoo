@@ -59,7 +59,7 @@ jobs:
         continue-on-error: true
         env:
           REPORT_ID: 635e8c8c8124752209c00387
-          DAYS: '1'
+          START: MONTH
           OUT_NAME: doom_branch_activity
           FILTERS_JSON: '[["date", ">=", "{FROM}"], ["date", "<=", "{TO}"], ["company_id", "in", [1, 8, 9, 10]]]'
         run: python juleb_reporting_client.py
