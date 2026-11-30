@@ -48,14 +48,6 @@ jobs:
           FILTERS_JSON: '[["pos_order.date_order", ">=", "{FROM}"], ["pos_order.date_order", "<=", "{TO}"], ["pos_order.company_id", "in", [1, 8, 9, 10]]]'
           ADDITIONAL_JSON: '[{"accessor": "pos_order_line.cost_price", "title": "Cost Price"}]'
         run: python juleb_reporting_client.py
-      - name: Inventory Adjustment (Details) 90d
-        continue-on-error: true
-        env:
-          REPORT_ID: 657f43a38735da969467bf30
-          DAYS: '90'
-          OUT_NAME: doom_inventory_adjustments
-          FILTERS_JSON: '[["stock_inventory.date", ">=", "{FROM}"], ["stock_inventory.date", "<=", "{TO}"], ["stock_inventory.company_id", "in", [1, 8, 9, 10]]]'
-        run: python juleb_reporting_client.py
       - name: Branch Activity (yesterday)
         continue-on-error: true
         env:
