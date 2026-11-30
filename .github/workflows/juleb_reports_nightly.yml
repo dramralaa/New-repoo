@@ -74,6 +74,28 @@ jobs:
           FILTERS_JSON: NONE
           ADDITIONAL_JSON: '[{"accessor":"product.pharmacist_commission","title":"Pharmacist Commission"},{"accessor":"product.barcode","title":"Barcode"}]'
         run: python juleb_reporting_client.py
+      - name: Consignment suppliers - POS lines (since first supply)
+        continue-on-error: true
+        env:
+          REPORT_ID: 6568dab1b900c09297d98768
+          OUT_NAME: consignment_pos_lines
+          END: YESTERDAY
+          ADDITIONAL_JSON: '[{"accessor":"pos_order_line.cost_price","title":"Cost Price"}]'
+        run: |
+          export START=$(python tools/consignment_filters.py start)
+          export FILTERS_JSON=$(python tools/consignment_filters.py sales)
+          python juleb_reporting_client.py
+      - name: Consignment suppliers - Product Moves (receipts/transfers/adjustments)
+        continue-on-error: true
+        env:
+          REPORT_ID: 632c09a66afa3a43ac7eb8f5
+          OUT_NAME: consignment_moves
+          END: YESTERDAY
+          ADDITIONAL_JSON: '[{"accessor":"picking.date_done","title":"Done"},{"accessor":"picking.scheduled_date","title":"Scheduled"},{"accessor":"picking.name","title":"Picking"},{"accessor":"location_id","title":"Loc From"},{"accessor":"location_dest_id","title":"Loc To"}]'
+        run: |
+          export START=$(python tools/consignment_filters.py start)
+          export FILTERS_JSON=$(python tools/consignment_filters.py moves)
+          python juleb_reporting_client.py
       - name: Sales By Category - New (month)
         continue-on-error: true
         env:
@@ -89,7 +111,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
-          mkdir -p /tmp/rep && cp data/juleb_reports/doom_*.json /tmp/rep/ 2>/dev/null || true
+          mkdir -p /tmp/rep && cp data/juleb_reports/doom_*.json data/juleb_reports/consignment_*.json /tmp/rep/ 2>/dev/null || true
           ls /tmp/rep | grep -q . || exit 0
           for i in 1 2 3 4 5; do
             { timeout 120 git fetch origin main && git reset -q --hard origin/main; } || { sleep $((i * 5)); continue; }
