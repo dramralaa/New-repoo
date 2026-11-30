@@ -6,6 +6,10 @@ on:
     - cron: '23 0 * * *'
   workflow_dispatch:
     inputs:
+      brand:
+        type: choice
+        options: [doom, vera]
+        default: doom
       mode:
         type: choice
         options: [check, run, describe]
@@ -54,10 +58,17 @@ jobs:
           START: ${{ inputs.start }}
           END: ${{ inputs.end }}
           OUT_NAME: ${{ inputs.out_name || 'vendor_receipts_details' }}
+          BRAND: ${{ inputs.brand || 'doom' }}
+          JULEB_ORIGIN: ${{ inputs.brand == 'vera' && 'https://phvera.juleb.com' || 'https://medova.juleb.com' }}
+          VERA_DB: ${{ secrets.VERA_DB }}
           JULEB_REPORT_USER: ${{ secrets.JULEB_REPORT_USER }}
           JULEB_REPORT_PASS: ${{ secrets.JULEB_REPORT_PASS }}
           JULEB_REPORT_USER2: ${{ secrets.JULEB_REPORT_USER2 }}
           JULEB_REPORT_PASS2: ${{ secrets.JULEB_REPORT_PASS2 }}
+          VERA_REPORT_USER: ${{ secrets.VERA_REPORT_USER }}
+          VERA_REPORT_PASS: ${{ secrets.VERA_REPORT_PASS }}
+          VERA_REPORT_USER2: ${{ secrets.VERA_REPORT_USER2 }}
+          VERA_REPORT_PASS2: ${{ secrets.VERA_REPORT_PASS2 }}
         run: |
           case ",$(echo "$PLATFORM_PAUSE" | tr 'A-Z;' 'a-z,')," in *,juleb,*|*,all,*) echo "⛔ زرار الإيقاف مفعّل"; exit 0;; esac
           python juleb_reporting_client.py
