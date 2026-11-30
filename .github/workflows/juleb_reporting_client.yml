@@ -1,6 +1,9 @@
 name: "📊 [JULEB] خدمة التقارير (check / run)"
 
 on:
+  # 30-11: تحديث يومي لتقرير الموردين (طلب تقرير واحد/يوم، 03:23 الرياض)
+  schedule:
+    - cron: '23 0 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -37,11 +40,11 @@ jobs:
       - name: Run
         env:
           PLATFORM_PAUSE: ${{ vars.PLATFORM_PAUSE }}
-          MODE: ${{ inputs.mode }}
-          REPORT_ID: ${{ inputs.report_id }}
-          FILTERS_JSON: ${{ inputs.filters_json }}
-          DAYS: ${{ inputs.days }}
-          OUT_NAME: ${{ inputs.out_name }}
+          MODE: ${{ inputs.mode || 'run' }}
+          REPORT_ID: ${{ inputs.report_id || '6a997978c252d74ed72dad59' }}
+          FILTERS_JSON: ${{ inputs.filters_json || '[]' }}
+          DAYS: ${{ inputs.days || '120' }}
+          OUT_NAME: ${{ inputs.out_name || 'vendor_receipts_details' }}
           JULEB_REPORT_USER: ${{ secrets.JULEB_REPORT_USER }}
           JULEB_REPORT_PASS: ${{ secrets.JULEB_REPORT_PASS }}
           JULEB_REPORT_USER2: ${{ secrets.JULEB_REPORT_USER2 }}
