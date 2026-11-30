@@ -1,0 +1,50 @@
+name: "🌐 [JAHEZ] سحب بوابة مطوري جاهز (توثيق API - قراءة فقط)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_url:
+        default: 'https://portal-integration.jahez.net/jahez/apis'
+      max_pages:
+        default: '60'
+
+concurrency:
+  group: jahez-portal-harvest
+  cancel-in-progress: false
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Harvest
+        env:
+          START_URL: ${{ inputs.start_url }}
+          MAX_PAGES: ${{ inputs.max_pages }}
+        run: python tools/portal_harvest.py
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
+          [ -d data/jahez_portal ] || exit 0
+          rm -rf /tmp/jp && cp -r data/jahez_portal /tmp/jp
+          for i in 1 2 3 4 5; do
+            { timeout 120 git fetch origin main && git reset -q --hard origin/main; } || { sleep $((i * 5)); continue; }
+            rm -rf data/jahez_portal && cp -r /tmp/jp data/jahez_portal && git add -A data/jahez_portal
+            git diff --cached --quiet && exit 0
+            git commit -q -m "🌐 بوابة مطوري جاهز [vercel skip]"
+            timeout 60 git push origin HEAD:main && exit 0
+            sleep $((i * 3))
+          done
+          exit 1
