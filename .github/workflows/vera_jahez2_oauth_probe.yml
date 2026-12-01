@@ -1,0 +1,30 @@
+name: "🔑 [VERA] اختبار مفتاح جاهز الجديد (طلب واحد)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        default: 'https://integration.jahez.net'
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Probe
+        env:
+          PLATFORM_PAUSE: ${{ vars.PLATFORM_PAUSE }}
+          VERA_JAHEZ2_RESTAURANT_ID: ${{ secrets.VERA_JAHEZ2_RESTAURANT_ID }}
+          VERA_JAHEZ2_PARTNER_SECRET: ${{ secrets.VERA_JAHEZ2_PARTNER_SECRET }}
+          JAHEZ2_BASE: ${{ inputs.base }}
+        run: |
+          case ",$(echo "$PLATFORM_PAUSE" | tr 'A-Z;' 'a-z,')," in *,jahez,*|*,all,*) echo "⛔ زرار الإيقاف مفعّل"; exit 0;; esac
+          python vera_jahez2_oauth_probe.py
