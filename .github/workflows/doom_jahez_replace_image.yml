@@ -1,4 +1,4 @@
-name: 🖼️ [DOOM] جاهز - استبدال صورة صنف
+name: 🖼️ [DOOM+VERA] جاهز - استبدال صورة صنف
 
 on:
   workflow_dispatch:
@@ -6,6 +6,10 @@ on:
       codes:
         description: 'أكواد جوليب مفصولة بفاصلة'
         required: true
+      store:
+        description: 'doom أو vera'
+        required: false
+        default: 'doom'
 
 jobs:
   replace:
@@ -25,5 +29,8 @@ jobs:
         env:
           JAHEZ_TOKEN: ${{ secrets.JAHEZ_TOKEN }}
           JAHEZ_STORE_ID: ${{ secrets.JAHEZ_STORE_ID }}
+          VERA_JAHEZ_TOKEN: ${{ secrets.VERA_JAHEZ_TOKEN }}
+          VERA_JAHEZ_STORE_ID: ${{ secrets.VERA_JAHEZ_STORE_ID }}
           CODES: ${{ inputs.codes }}
+          STORE: ${{ inputs.store }}
         run: python3 doom_jahez_replace_image.py
