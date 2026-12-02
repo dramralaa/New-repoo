@@ -1,0 +1,89 @@
+# 📦 2 ديسمبر 2026 (طلب كلود التجاري v53 بند 5، P-7 + موافقة المالك وإضافة الصلاحية):
+# نقل البيانات التاريخية (data/ من فرع النشر + كاش لوحة دوم) كـ Release assets على 3pi-company/source-archive (ريبو خاص).
+# - **مش في git:** أرشيف tar.gz مقسّم أجزاء ≤ 900 ميجا + SHA256SUMS + MANIFEST (المسارات والأحجام).
+# - فحص أنماط الأسرار قبل الضغط: أي ملف فيه نمط توكن بيتشال من الأرشيف ويتكتب اسمه بس في اللوج و EXCLUDED.txt.
+# - يدوي بس (workflow_dispatch). قراءة من ريبونا وصفر طلبات لجوليب أو المنصات.
+# - يحتاج C3PI_DATA_TOKEN بصلاحية Contents: Read & write على 3pi-company/source-archive.
+name: 📦 [3PI] أرشيف البيانات التاريخية → source-archive (Release)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'اسم الـRelease (فاضي = data-YYYYMMDD)'
+        required: false
+        default: ''
+
+concurrency:
+  group: c3pi-source-archive
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: فحص الصلاحية (من غير طباعة التوكن)
+        env:
+          T: ${{ secrets.C3PI_DATA_TOKEN }}
+        run: |
+          [ -n "$T" ] || { echo "::error::C3PI_DATA_TOKEN مش مضبوط"; exit 1; }
+          code=$(curl -s -o /tmp/r.json -w '%{http_code}' -H "Authorization: Bearer $T" https://api.github.com/repos/3pi-company/source-archive)
+          echo "source-archive: HTTP $code"
+          [ "$code" = "200" ] || { echo "::error::التوكن مش شايف 3pi-company/source-archive"; exit 1; }
+          python3 -c "import json;d=json.load(open('/tmp/r.json'));print('private=',d.get('private'),'push=',(d.get('permissions') or {}).get('push'))"
+      - name: Checkout data (فرع النشر)
+        uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          ref: claude/assortment-webhook-discovery-a4mxc6
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          path: src
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /data/
+            /doom_trial_report/data_cache/
+      - name: فحص الأسرار + الضغط والتقسيم
+        run: |
+          set -e
+          cd src
+          du -sh data doom_trial_report/data_cache || true
+          PAT='ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|eyJ[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{10,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|sb_secret_[A-Za-z0-9_-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY'
+          grep -rIlE "$PAT" data doom_trial_report/data_cache > ../EXCLUDED.txt || true
+          echo "🔒 ملفات مستبعدة لاحتوائها نمط سر: $(wc -l < ../EXCLUDED.txt)"; cat ../EXCLUDED.txt
+          find data doom_trial_report/data_cache -type f -printf '%s\t%p\n' | sort -k2 > ../MANIFEST.tsv
+          tar --exclude-from=../EXCLUDED.txt -czf ../doom_data_archive.tar.gz data doom_trial_report/data_cache
+          cd ..
+          ls -la doom_data_archive.tar.gz
+          split -b 900m -d -a 2 doom_data_archive.tar.gz doom_data_archive.tar.gz.part
+          rm doom_data_archive.tar.gz
+          sha256sum doom_data_archive.tar.gz.part* MANIFEST.tsv EXCLUDED.txt > SHA256SUMS
+          cat SHA256SUMS
+      - name: إنشاء الـRelease ورفع الأجزاء
+        env:
+          T: ${{ secrets.C3PI_DATA_TOKEN }}
+          TAG_IN: ${{ inputs.tag }}
+        run: |
+          set -e
+          TAG="${TAG_IN:-data-$(date -u +%Y%m%d)}"
+          API=https://api.github.com/repos/3pi-company/source-archive
+          H=(-H "Authorization: Bearer $T" -H "Accept: application/vnd.github+json")
+          body=$(python3 -c "import json,sys;print(json.dumps({'tag_name':sys.argv[1],'name':sys.argv[1]+' - بيانات دوم التاريخية','body':'data/ + doom_trial_report/data_cache من فرع النشر. استرجاع: cat doom_data_archive.tar.gz.part* > a.tar.gz && sha256sum -c SHA256SUMS (للأجزاء) && tar xzf a.tar.gz','draft':False,'prerelease':False}))" "$TAG")
+          code=$(curl -s -o rel.json -w '%{http_code}' "${H[@]}" -X POST "$API/releases" -d "$body")
+          if [ "$code" != "201" ]; then
+            echo "Release موجود أو خطأ ($code) - هجيب الموجود"
+            curl -sf "${H[@]}" "$API/releases/tags/$TAG" -o rel.json
+          fi
+          RID=$(python3 -c "import json;print(json.load(open('rel.json'))['id'])")
+          for f in doom_data_archive.tar.gz.part* SHA256SUMS MANIFEST.tsv EXCLUDED.txt; do
+            ok=0
+            for i in 1 2 3; do
+              c=$(curl -s -o up.json -w '%{http_code}' -H "Authorization: Bearer $T" -H "Content-Type: application/octet-stream" \
+                --data-binary @"$f" "https://uploads.github.com/repos/3pi-company/source-archive/releases/$RID/assets?name=$f")
+              if [ "$c" = "201" ]; then ok=1; echo "✅ $f"; break; fi
+              echo "محاولة $i لـ $f: HTTP $c"; sleep $((i*10))
+            done
+            [ $ok = 1 ] || { echo "::error::فشل رفع $f"; exit 1; }
+          done
+          echo "🎉 Release $TAG جاهز"
