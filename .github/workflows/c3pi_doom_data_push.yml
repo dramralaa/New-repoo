@@ -1,6 +1,7 @@
 # 📤 2 ديسمبر 2026 (طلب كلود التجاري v47 + موافقة المالك): دفع ملفات لوحة دوم المشتقة (بدون أسرار) إلى 3pi-company/doom-data (فرع main، تحت data/ بنفس المسارات).
 # - فيرا في مسار منفصل data/vera/… (ما تتخلطش بدوم).
 # - 2-12 (v48): + data/cache/purchase_receipts.json و data/health/control_room.json (كل ساعة)، و monthly_targets من data_cache.
+# - 2-12 (v51): + كل كاش doom_trial_report/data_cache (الحالي كل ساعة، والأرشيفات يوميًا) + data/juleb_reports/doom_*.json + قوايم مرجعية.
 # - الإيقاع: كل 10 دقايق ملفات LIVE بس؛ كل ساعة (الدقيقة <10) + الرصيد والمبيعات الشهرية والمطابقات وملفات فيرا؛ يوميًا 03:0x UTC كل حاجة + **إعادة ضبط التاريخ** (commit يتيم واحد بـforce) عشان الريبو ما يكبرش.
 # - commit واحد مجمّع لكل دورة، وبس لو فيه تغيير. قراءة فقط من ريبونا؛ صفر طلبات لجوليب أو المنصات.
 # - يحتاج سر C3PI_DATA_TOKEN (Contents: Read & write على 3pi-company/doom-data). من غيره بيخرج بنجاح من غير ما يعمل حاجة.
@@ -68,13 +69,19 @@ jobs:
             /doom_trial_report/data_cache/monthly_targets.json
             /doom_trial_report/data_cache/purchase_receipts.json
             /data/health/control_room.json
+            /doom_trial_report/data_cache/*.json
+            /doom_trial_report/wasfaty_items.json
+            /data/juleb_reports/doom_*.json
+            /data/vat_item_ratios.json
+            /data/doom_supplier_list.json
+            /data/inventory_value_history.json
       - name: Build payload
         if: steps.m.outputs.go == '1'
         env:
           MODE: ${{ steps.m.outputs.mode }}
         run: |
           set -e
-          O=out/data; mkdir -p $O/live $O/pos_sales $O/vera $O/cache $O/health
+          O=out/data; mkdir -p $O/live $O/pos_sales $O/vera $O/cache $O/health $O/juleb_reports
           cpf(){ [ -f "src/$1" ] && cp "src/$1" "$2" && echo "  + $2" || echo "  - ناقص: $1"; }
           # كل دورة: LIVE
           cpf data/live/live_days.json $O/live/live_days.json
@@ -92,6 +99,9 @@ jobs:
             cpf data/vera_monthly_sales_2026.json $O/vera/monthly_sales_2026.json
             cpf doom_trial_report/data_cache/purchase_receipts.json $O/cache/purchase_receipts.json
             cpf data/health/control_room.json $O/health/control_room.json
+            # v51: كاش لوحة دوم (الشهر الحالي والملفات الصغيرة) كل ساعة
+            for f in src/doom_trial_report/data_cache/*.json; do b=$(basename $f); case "$b" in *_archive.json|live_request.json) ;; *) cp "$f" $O/cache/ && echo "  + cache/$b";; esac; done
+            cp src/data/juleb_reports/doom_*.json $O/juleb_reports/ 2>/dev/null && echo "  + juleb_reports/doom_*" || true
             [ -f src/doom_trial_report/data_cache/monthly_targets.json ] && cpf doom_trial_report/data_cache/monthly_targets.json $O/monthly_targets.json || cpf data/monthly_targets.json $O/monthly_targets.json
           fi
           if [ "$MODE" = "daily" ]; then
@@ -99,6 +109,12 @@ jobs:
             cpf data/products.json $O/products.json
             [ -f src/data/rest_store/batch_expiry_doom.json ] && cpf data/rest_store/batch_expiry_doom.json $O/batch_expiry_doom.json || cpf data/batch_expiry_doom.json $O/batch_expiry_doom.json
             cpf data/vera_products.json $O/vera/products.json
+            # v51: الأرشيفات الكبيرة (profit_ratio_archive حوالي 8 ميجا، category_profitability_archive حوالي 4 ميجا) يوميًا بس
+            for f in src/doom_trial_report/data_cache/*_archive.json; do cp "$f" $O/cache/ && echo "  + cache/$(basename $f)"; done
+            cpf doom_trial_report/wasfaty_items.json $O/wasfaty_items.json
+            cpf data/vat_item_ratios.json $O/vat_item_ratios.json
+            cpf data/doom_supplier_list.json $O/doom_supplier_list.json
+            cpf data/inventory_value_history.json $O/inventory_value_history.json
             cpf data/rest_store/batch_expiry_vera.json $O/vera/batch_expiry.json
           fi
           # سلامة: ممنوع أي نمط سر
@@ -137,7 +153,7 @@ jobs:
             echo "::error::الدفع لـdoom-data اترفض (غالبًا C3PI_DATA_TOKEN ماعندوش Contents: write على 3pi-company/doom-data)"; exit 1
           else
             git clone -q --depth 1 --filter=blob:none --sparse "$URL" dst
-            cd dst && git sparse-checkout set --no-cone /data/live/ /data/vera/ /data/pos_sales/ /data/cache/ /data/health/ /data/*.json
+            cd dst && git sparse-checkout set --no-cone /data/live/ /data/vera/ /data/pos_sales/ /data/cache/ /data/health/ /data/juleb_reports/ /data/*.json
             rsync -a ../out/ ./
             git add -A
             if git diff --cached --quiet; then echo "ℹ️ مفيش تغيير"; exit 0; fi
