@@ -1,0 +1,131 @@
+# 📤 2 ديسمبر 2026 (طلب كلود التجاري v47 + موافقة المالك): دفع ملفات لوحة دوم المشتقة (بدون أسرار) إلى 3pi-company/doom-data (فرع main، تحت data/ بنفس المسارات).
+# - فيرا في مسار منفصل data/vera/… (ما تتخلطش بدوم).
+# - الإيقاع: كل 10 دقايق ملفات LIVE بس؛ كل ساعة (الدقيقة <10) + الرصيد والمبيعات الشهرية والمطابقات وملفات فيرا؛ يوميًا 03:0x UTC كل حاجة + **إعادة ضبط التاريخ** (commit يتيم واحد بـforce) عشان الريبو ما يكبرش.
+# - commit واحد مجمّع لكل دورة، وبس لو فيه تغيير. قراءة فقط من ريبونا؛ صفر طلبات لجوليب أو المنصات.
+# - يحتاج سر C3PI_DATA_TOKEN (Contents: Read & write على 3pi-company/doom-data). من غيره بيخرج بنجاح من غير ما يعمل حاجة.
+name: 📤 [3PI] دفع بيانات دوم لـ doom-data
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'live | hourly | daily (daily = كل الملفات + إعادة ضبط التاريخ)'
+        required: false
+        default: 'hourly'
+  schedule:
+    - cron: '*/10 * * * *'
+
+concurrency:
+  group: c3pi-doom-data-push
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Mode
+        id: m
+        env:
+          T: ${{ secrets.C3PI_DATA_TOKEN }}
+          IN: ${{ inputs.mode }}
+        run: |
+          if [ -z "$T" ]; then echo "ℹ️ C3PI_DATA_TOKEN مش مضبوط - مفيش دفع"; echo "go=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "go=1" >> "$GITHUB_OUTPUT"
+          M=$(date -u +%M); H=$(date -u +%H)
+          if [ -n "$IN" ]; then MODE="$IN"
+          elif [ "$H" = "03" ] && [ "$M" -lt 10 ]; then MODE=daily
+          elif [ "$M" -lt 10 ]; then MODE=hourly
+          else MODE=live; fi
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"; echo "🕒 mode=$MODE"
+      - name: Checkout source (sparse، فرع النشر = الأحدث)
+        if: steps.m.outputs.go == '1'
+        uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          ref: claude/assortment-webhook-discovery-a4mxc6
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          path: src
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /data/live/
+            /data/pos_sales/
+            /data/rest_store/batch_expiry_doom.json
+            /data/rest_store/batch_expiry_vera.json
+            /data/rest_store/vera_live_days.json
+            /data/stock_balance.json
+            /data/products.json
+            /data/monthly_targets.json
+            /data/batch_expiry_doom.json
+            /data/jahez_reconciliation_detail.json
+            /data/hs_orders_recon.json
+            /data/vera_stock_balance.json
+            /data/vera_products.json
+            /data/vera_jahez_reconciliation.json
+            /data/vera_monthly_sales_2026.json
+            /doom_trial_report/data_cache/monthly_targets.json
+      - name: Build payload
+        if: steps.m.outputs.go == '1'
+        env:
+          MODE: ${{ steps.m.outputs.mode }}
+        run: |
+          set -e
+          O=out/data; mkdir -p $O/live $O/pos_sales $O/vera
+          cpf(){ [ -f "src/$1" ] && cp "src/$1" "$2" && echo "  + $2" || echo "  - ناقص: $1"; }
+          # كل دورة: LIVE
+          cpf data/live/live_days.json $O/live/live_days.json
+          cpf data/live/monthly_forecast.json $O/live/monthly_forecast.json
+          if [ "$MODE" != "live" ]; then
+            cpf data/stock_balance.json $O/stock_balance.json
+            CUR=$(date -u +%Y-%m); PREV=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)
+            cpf data/pos_sales/$CUR.json $O/pos_sales/$CUR.json
+            cpf data/pos_sales/$PREV.json $O/pos_sales/$PREV.json
+            cpf data/jahez_reconciliation_detail.json $O/jahez_reconciliation_detail.json
+            cpf data/hs_orders_recon.json $O/hs_orders_recon.json
+            cpf data/rest_store/vera_live_days.json $O/vera/live_days.json
+            cpf data/vera_stock_balance.json $O/vera/stock_balance.json
+            cpf data/vera_jahez_reconciliation.json $O/vera/jahez_reconciliation.json
+            cpf data/vera_monthly_sales_2026.json $O/vera/monthly_sales_2026.json
+          fi
+          if [ "$MODE" = "daily" ]; then
+            cp src/data/pos_sales/*.json $O/pos_sales/ 2>/dev/null || true
+            cpf data/products.json $O/products.json
+            [ -f src/data/monthly_targets.json ] && cpf data/monthly_targets.json $O/monthly_targets.json || cpf doom_trial_report/data_cache/monthly_targets.json $O/monthly_targets.json
+            [ -f src/data/rest_store/batch_expiry_doom.json ] && cpf data/rest_store/batch_expiry_doom.json $O/batch_expiry_doom.json || cpf data/batch_expiry_doom.json $O/batch_expiry_doom.json
+            cpf data/vera_products.json $O/vera/products.json
+            cpf data/rest_store/batch_expiry_vera.json $O/vera/batch_expiry.json
+          fi
+          # سلامة: ممنوع أي نمط سر
+          if grep -rIlE "ghp_|github_pat_[A-Za-z0-9_]{20}|eyJ[A-Za-z0-9_-]{30}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30}|sb_secret_" out; then echo "::error::نمط سر - توقف"; exit 1; fi
+          du -sh out
+      - name: Push (commit واحد مجمّع)
+        if: steps.m.outputs.go == '1'
+        env:
+          T: ${{ secrets.C3PI_DATA_TOKEN }}
+          MODE: ${{ steps.m.outputs.mode }}
+        run: |
+          set -e
+          URL="https://x-access-token:${T}@github.com/3pi-company/doom-data.git"
+          git config --global user.name "doom-data-bot"; git config --global user.email "doom-data-bot@users.noreply.github.com"
+          if [ "$MODE" != "daily" ] && ! git ls-remote --exit-code "$URL" main >/dev/null 2>&1; then echo "ℹ️ الريبو فاضي - أول دفع كامل"; MODE=daily; fi
+          if [ "$MODE" = "daily" ]; then
+            # إعادة ضبط التاريخ: commit يتيم واحد فيه الحالة الكاملة (الملفات اللي مش من الدفع ده بتفضل لو موجودة في الريبو)
+            git clone -q --depth 1 "$URL" dst 2>/dev/null || { mkdir dst; git -C dst init -q -b main; }
+            mkdir -p keep && rsync -a --exclude .git dst/ keep/ 2>/dev/null || true
+            rm -rf dst && mkdir dst && cd dst && git init -q -b main
+            rsync -a ../keep/ ./ 2>/dev/null || true
+            rsync -a ../out/ ./
+            git add -A && git commit -q -m "daily snapshot $(date -u +%FT%TZ)"
+            for i in 1 2 3; do git push -q --force "$URL" main && break; sleep 10; done
+            echo "✅ daily (force, history reset)"
+          else
+            git clone -q --depth 1 --filter=blob:none --sparse "$URL" dst
+            cd dst && git sparse-checkout set --no-cone /data/live/ /data/vera/ /data/pos_sales/ /data/*.json
+            rsync -a ../out/ ./
+            git add -A
+            if git diff --cached --quiet; then echo "ℹ️ مفيش تغيير"; exit 0; fi
+            git commit -q -m "$MODE $(date -u +%FT%TZ)"
+            for i in 1 2 3 4; do git -c push.negotiate=true push -q "$URL" HEAD:main && echo "✅ $MODE" && exit 0; sleep $((i*5)); git pull -q --rebase "$URL" main || true; done
+            exit 1
+          fi
