@@ -104,6 +104,17 @@ jobs:
           # سلامة: ممنوع أي نمط سر
           if grep -rIlE "ghp_|github_pat_[A-Za-z0-9_]{20}|eyJ[A-Za-z0-9_-]{30}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30}|sb_secret_" out; then echo "::error::نمط سر - توقف"; exit 1; fi
           du -sh out
+      - name: فحص صلاحية التوكن (من غير طباعته)
+        if: steps.m.outputs.go == '1' && steps.m.outputs.mode != 'live'
+        env:
+          T: ${{ secrets.C3PI_DATA_TOKEN }}
+        run: |
+          echo "طول التوكن: ${#T} · البادئة: ${T:0:11}…"
+          for r in 3pi-company/doom-data 3pi-company/doom-vera-data; do
+            code=$(curl -s -o /tmp/r.json -w "%{http_code}" -H "Authorization: Bearer $T" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$r)
+            echo "$r → HTTP $code · $(python3 -c "import json;d=json.load(open('/tmp/r.json'));print('perm',d.get('permissions'),'| msg',d.get('message'))" 2>/dev/null)"
+          done
+          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $T" https://api.github.com/user); echo "/user → HTTP $code"
       - name: Push (commit واحد مجمّع)
         if: steps.m.outputs.go == '1'
         env:
