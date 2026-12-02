@@ -117,8 +117,8 @@ jobs:
             rsync -a ../keep/ ./ 2>/dev/null || true
             rsync -a ../out/ ./
             git add -A && git commit -q -m "daily snapshot $(date -u +%FT%TZ)"
-            for i in 1 2 3; do git push -q --force "$URL" main && break; sleep 10; done
-            echo "✅ daily (force, history reset)"
+            for i in 1 2 3; do git push -q --force "$URL" main && echo "✅ daily (force, history reset)" && exit 0; sleep 10; done
+            echo "::error::الدفع لـdoom-data اترفض (غالبًا C3PI_DATA_TOKEN ماعندوش Contents: write على 3pi-company/doom-data)"; exit 1
           else
             git clone -q --depth 1 --filter=blob:none --sparse "$URL" dst
             cd dst && git sparse-checkout set --no-cone /data/live/ /data/vera/ /data/pos_sales/ /data/*.json
