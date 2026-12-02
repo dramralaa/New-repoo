@@ -37,11 +37,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
-          mkdir -p /tmp/keep; cp data/labels_catalog.json data/labels_price_history.json /tmp/keep/ 2>/dev/null || exit 0
+          mkdir -p /tmp/keep; cp data/labels_catalog.json data/labels_price_history.json data/labels_price_log.json /tmp/keep/ 2>/dev/null || exit 0
           for i in 1 2 3 4 5; do
             timeout 60 git fetch origin main && git reset -q --hard origin/main
-            cp /tmp/keep/labels_catalog.json /tmp/keep/labels_price_history.json data/
-            git add data/labels_catalog.json data/labels_price_history.json
+            cp /tmp/keep/labels_catalog.json /tmp/keep/labels_price_history.json /tmp/keep/labels_price_log.json data/
+            git add data/labels_catalog.json data/labels_price_history.json data/labels_price_log.json
             git diff --cached --quiet && exit 0
             git commit -q -m "🏷️ كتالوج ملصقات الرف [vercel skip]"
             timeout 60 git push origin HEAD:main && exit 0
