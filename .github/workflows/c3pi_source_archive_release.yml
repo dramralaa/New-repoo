@@ -30,6 +30,9 @@ jobs:
           [ -n "$T" ] || { echo "::error::C3PI_DATA_TOKEN مش مضبوط"; exit 1; }
           code=$(curl -s -o /tmp/r.json -w '%{http_code}' -H "Authorization: Bearer $T" https://api.github.com/repos/3pi-company/source-archive)
           echo "source-archive: HTTP $code"
+          for r in doom-data doom-vera-data; do echo "$r: HTTP $(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $T" https://api.github.com/repos/3pi-company/$r)"; done
+          echo "repos visible to token in 3pi-company (installation/user listing):"
+          curl -s -H "Authorization: Bearer $T" "https://api.github.com/orgs/3pi-company/repos?per_page=100&type=all" | python3 -c "import json,sys;d=json.load(sys.stdin);print([x['name'] for x in d] if isinstance(d,list) else d.get('message'))"
           [ "$code" = "200" ] || { echo "::error::التوكن مش شايف 3pi-company/source-archive"; exit 1; }
           python3 -c "import json;d=json.load(open('/tmp/r.json'));print('private=',d.get('private'),'push=',(d.get('permissions') or {}).get('push'))"
       - name: Checkout data (فرع النشر)
