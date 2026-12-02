@@ -82,6 +82,11 @@ jobs:
             /data/jahez_note_activity.json
             /data/jahez_offers_history.json
             /data/hs_price_gate.json
+            /data/doom_platform_catalog_audit.json
+            /data/hungerstation_stock_sync_last_run.json
+            /data/jahez_sync.json
+            /data/doom_hs_live_catalog.json
+            /data/jahez_live_catalog.json
             /data/vera_shifts.json
             /data/vera_jahez_sync.json
             /data/vera_jahez_cancelled_orders.json
@@ -147,6 +152,9 @@ jobs:
             mkdir -p $O/delta && cp src/data/health/*.json $O/health/ 2>/dev/null && echo "  + health/*" || true
             for f in offers.json status.json discover.json images_report.json delta_enrich.csv; do cpf data/delta/$f $O/delta/$f; done
             for f in delivery_platform_activity jahez_note_activity hs_price_gate; do cpf data/$f.json $O/$f.json; done
+            # R-09 (02-12): مقارنة كتالوج المنصات لدوم + آخر مزامنة مخزون هنجر/جاهز
+            cpf data/doom_platform_catalog_audit.json $O/platform_catalog_audit.json
+            for f in hungerstation_stock_sync_last_run jahez_sync; do cpf data/$f.json $O/$f.json; done
             for f in shifts jahez_sync jahez_cancelled_orders platform_catalog_audit hungerstation_stock_sync_last_run hungerstation_price_sync delivery_audit orders_index_2026 fin_lines_2026 stock_balance_web; do cpf data/vera_$f.json $O/vera/$f.json; done
             [ -f vr_store/data/vera_dash_pack.json ] && cp vr_store/data/vera_dash_pack.json $O/vera/dash_pack.json && echo "  + vera/dash_pack.json" || echo "  - ناقص: vera dash_pack"
             [ -f vr_store/data/vera_purchase_receipts.json ] && cp vr_store/data/vera_purchase_receipts.json $O/vera/purchase_receipts.json || true
@@ -167,6 +175,9 @@ jobs:
             cpf data/jahez_offers_history.json $O/jahez_offers_history.json
             cpf data/delta/latest.xlsx $O/delta/latest.xlsx
             cpf data/vera_jahez_live_catalog.json $O/vera/jahez_live_catalog.json
+            # R-09: الكتالوج الحي لدوم (كبير: هنجر ~8 ميجا، جاهز ~4 ميجا) يوميًا بس
+            cpf data/doom_hs_live_catalog.json $O/hs_live_catalog.json
+            cpf data/jahez_live_catalog.json $O/jahez_live_catalog.json
             [ -f vr_store/data/vera_pos_store.json ] && cp vr_store/data/vera_pos_store.json $O/vera/pos_store.json && echo "  + vera/pos_store.json" || true
             cpf data/rest_store/batch_expiry_vera.json $O/vera/batch_expiry.json
           fi
