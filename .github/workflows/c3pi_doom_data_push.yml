@@ -2,6 +2,7 @@
 # - فيرا في مسار منفصل data/vera/… (ما تتخلطش بدوم).
 # - 2-12 (v48): + data/cache/purchase_receipts.json و data/health/control_room.json (كل ساعة)، و monthly_targets من data_cache.
 # - 2-12 (v51): + كل كاش doom_trial_report/data_cache (الحالي كل ساعة، والأرشيفات يوميًا) + data/juleb_reports/doom_*.json + قوايم مرجعية.
+# - 2-12 (R-02): + data/health/* + data/delta/* + نشاط المنصات + فيرا (vera-repo live-store/main + ملفات vera_* من فرع النشر).
 # - الإيقاع: كل 10 دقايق ملفات LIVE بس؛ كل ساعة (الدقيقة <10) + الرصيد والمبيعات الشهرية والمطابقات وملفات فيرا؛ يوميًا 03:0x UTC كل حاجة + **إعادة ضبط التاريخ** (commit يتيم واحد بـforce) عشان الريبو ما يكبرش.
 # - commit واحد مجمّع لكل دورة، وبس لو فيه تغيير. قراءة فقط من ريبونا؛ صفر طلبات لجوليب أو المنصات.
 # - يحتاج سر C3PI_DATA_TOKEN (Contents: Read & write على 3pi-company/doom-data). من غيره بيخرج بنجاح من غير ما يعمل حاجة.
@@ -75,6 +76,46 @@ jobs:
             /data/vat_item_ratios.json
             /data/doom_supplier_list.json
             /data/inventory_value_history.json
+            /data/health/
+            /data/delta/
+            /data/delivery_platform_activity.json
+            /data/jahez_note_activity.json
+            /data/jahez_offers_history.json
+            /data/hs_price_gate.json
+            /data/vera_shifts.json
+            /data/vera_jahez_sync.json
+            /data/vera_jahez_cancelled_orders.json
+            /data/vera_platform_catalog_audit.json
+            /data/vera_hungerstation_stock_sync_last_run.json
+            /data/vera_hungerstation_price_sync.json
+            /data/vera_delivery_audit.json
+            /data/vera_orders_index_2026.json
+            /data/vera_fin_lines_2026.json
+            /data/vera_stock_balance_web.json
+            /data/vera_jahez_live_catalog.json
+      - name: Checkout vera-repo live-store (R-02)
+        if: steps.m.outputs.go == '1' && steps.m.outputs.mode != 'live'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: dramralaa/vera-repo
+          ref: live-store
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          path: vr_store
+          fetch-depth: 1
+      - name: Checkout vera-repo main (R-02)
+        if: steps.m.outputs.go == '1' && steps.m.outputs.mode != 'live'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: dramralaa/vera-repo
+          ref: main
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          path: vr_main
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /data/vera_monthly_targets.json
       - name: Build payload
         if: steps.m.outputs.go == '1'
         env:
@@ -102,6 +143,14 @@ jobs:
             # v51: كاش لوحة دوم (الشهر الحالي والملفات الصغيرة) كل ساعة
             for f in src/doom_trial_report/data_cache/*.json; do b=$(basename $f); case "$b" in *_archive.json|live_request.json) ;; *) cp "$f" $O/cache/ && echo "  + cache/$b";; esac; done
             cp src/data/juleb_reports/doom_*.json $O/juleb_reports/ 2>/dev/null && echo "  + juleb_reports/doom_*" || true
+            # R-02 (02-12): الصحة كلها + دلتا + نشاط المنصات + فيرا
+            mkdir -p $O/delta && cp src/data/health/*.json $O/health/ 2>/dev/null && echo "  + health/*" || true
+            for f in offers.json status.json discover.json images_report.json delta_enrich.csv; do cpf data/delta/$f $O/delta/$f; done
+            for f in delivery_platform_activity jahez_note_activity hs_price_gate; do cpf data/$f.json $O/$f.json; done
+            for f in shifts jahez_sync jahez_cancelled_orders platform_catalog_audit hungerstation_stock_sync_last_run hungerstation_price_sync delivery_audit orders_index_2026 fin_lines_2026 stock_balance_web; do cpf data/vera_$f.json $O/vera/$f.json; done
+            [ -f vr_store/data/vera_dash_pack.json ] && cp vr_store/data/vera_dash_pack.json $O/vera/dash_pack.json && echo "  + vera/dash_pack.json" || echo "  - ناقص: vera dash_pack"
+            [ -f vr_store/data/vera_purchase_receipts.json ] && cp vr_store/data/vera_purchase_receipts.json $O/vera/purchase_receipts.json || true
+            [ -f vr_main/data/vera_monthly_targets.json ] && cp vr_main/data/vera_monthly_targets.json $O/vera/monthly_targets.json && echo "  + vera/monthly_targets.json" || true
             [ -f src/doom_trial_report/data_cache/monthly_targets.json ] && cpf doom_trial_report/data_cache/monthly_targets.json $O/monthly_targets.json || cpf data/monthly_targets.json $O/monthly_targets.json
           fi
           if [ "$MODE" = "daily" ]; then
@@ -115,6 +164,10 @@ jobs:
             cpf data/vat_item_ratios.json $O/vat_item_ratios.json
             cpf data/doom_supplier_list.json $O/doom_supplier_list.json
             cpf data/inventory_value_history.json $O/inventory_value_history.json
+            cpf data/jahez_offers_history.json $O/jahez_offers_history.json
+            cpf data/delta/latest.xlsx $O/delta/latest.xlsx
+            cpf data/vera_jahez_live_catalog.json $O/vera/jahez_live_catalog.json
+            [ -f vr_store/data/vera_pos_store.json ] && cp vr_store/data/vera_pos_store.json $O/vera/pos_store.json && echo "  + vera/pos_store.json" || true
             cpf data/rest_store/batch_expiry_vera.json $O/vera/batch_expiry.json
           fi
           # سلامة: ممنوع أي نمط سر
@@ -153,7 +206,7 @@ jobs:
             echo "::error::الدفع لـdoom-data اترفض (غالبًا C3PI_DATA_TOKEN ماعندوش Contents: write على 3pi-company/doom-data)"; exit 1
           else
             git clone -q --depth 1 --filter=blob:none --sparse "$URL" dst
-            cd dst && git sparse-checkout set --no-cone /data/live/ /data/vera/ /data/pos_sales/ /data/cache/ /data/health/ /data/juleb_reports/ /data/*.json
+            cd dst && git sparse-checkout set --no-cone /data/live/ /data/vera/ /data/pos_sales/ /data/cache/ /data/health/ /data/juleb_reports/ /data/delta/ /data/*.json
             rsync -a ../out/ ./
             git add -A
             if git diff --cached --quiet; then echo "ℹ️ مفيش تغيير"; exit 0; fi
