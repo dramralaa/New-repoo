@@ -86,7 +86,10 @@ jobs:
             curl -sf "${H[@]}" "$API/releases/tags/$TAG" -o rel.json
           fi
           RID=$(python3 -c "import json;print(json.load(open('rel.json'))['id'])")
+          [ -s EXCLUDED.txt ] || echo "none" > EXCLUDED.txt   # ملف فاضي بيترفض (422)
+          have=$(curl -s "${H[@]}" "$API/releases/$RID/assets?per_page=100" | python3 -c "import json,sys;print(' '.join(a['name'] for a in json.load(sys.stdin)))")
           for f in doom_data_archive.tar.gz.part* SHA256SUMS MANIFEST.tsv EXCLUDED.txt; do
+            case " $have " in *" $f "*) echo "⏭️ $f موجود"; continue;; esac
             ok=0
             for i in 1 2 3; do
               c=$(curl -s -o up.json -w '%{http_code}' -H "Authorization: Bearer $T" -H "Content-Type: application/octet-stream" \
