@@ -73,9 +73,16 @@ jobs:
           API=https://api.github.com/repos/3pi-company/source-archive
           H=(-H "Authorization: Bearer $T" -H "Accept: application/vnd.github+json")
           body=$(python3 -c "import json,sys;print(json.dumps({'tag_name':sys.argv[1],'name':sys.argv[1]+' - بيانات دوم التاريخية','body':'data/ + doom_trial_report/data_cache من فرع النشر. استرجاع: cat doom_data_archive.tar.gz.part* > a.tar.gz && sha256sum -c SHA256SUMS (للأجزاء) && tar xzf a.tar.gz','draft':False,'prerelease':False}))" "$TAG")
+          # ريبو فاضي (من غير commit) = الـRelease بيرجّع 422: ننشئ README أولي بالـContents API
+          if [ "$(curl -s -o /dev/null -w '%{http_code}' "${H[@]}" "$API/commits?per_page=1")" != "200" ]; then
+            echo "الريبو فاضي - إنشاء README أولي"
+            curl -s -o init.json -w 'init: HTTP %{http_code}\n' "${H[@]}" -X PUT "$API/contents/README.md" \
+              -d "{\"message\":\"init\",\"content\":\"$(printf '%s\n' '# source-archive' 'أرشيف البيانات التاريخية في Releases (خاص).' | base64 -w0)\"}"
+          fi
           code=$(curl -s -o rel.json -w '%{http_code}' "${H[@]}" -X POST "$API/releases" -d "$body")
           if [ "$code" != "201" ]; then
-            echo "Release موجود أو خطأ ($code) - هجيب الموجود"
+            echo "Release: HTTP $code"; head -c 400 rel.json; echo
+            echo "هجيب الموجود لو موجود"
             curl -sf "${H[@]}" "$API/releases/tags/$TAG" -o rel.json
           fi
           RID=$(python3 -c "import json;print(json.load(open('rel.json'))['id'])")
