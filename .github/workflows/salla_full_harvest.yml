@@ -1,0 +1,59 @@
+# 🛍️ 3 ديسمبر 2026 (موافقة المالك): حصاد كامل لمتاجر سلة العامة (شجرة تصنيف 3 مستويات، ماركة، وزن، أبعاد، وصف، روابط صور). متجر لكل تشغيلة بالتوازي، طلب كل 2 ثانية، وقف عند 403/429. يدوي بس.
+name: 🛍️ [SALLA] حصاد كامل (شجرة + ماركة + وزن)
+on:
+  workflow_dispatch:
+    inputs:
+      domains:
+        description: 'دومينات سلة بفاصلة (بدون https)'
+        required: true
+      max_pages:
+        default: '700'
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env:
+          DOMS: ${{ github.event.inputs.domains }}
+        run: |
+          python3 -c "import json,os;print('matrix='+json.dumps({'dom':[x.strip() for x in os.environ['DOMS'].split(',') if x.strip()]}))" >> "$GITHUB_OUTPUT"
+  harvest:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prep.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests pillow
+      - name: Harvest
+        timeout-minutes: 330
+        continue-on-error: true
+        env:
+          DOMAIN: ${{ matrix.dom }}
+          MAX_PAGES: ${{ github.event.inputs.max_pages }}
+        run: python salla_full_harvest.py
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
+          mkdir -p /tmp/keep && cp -r data/salla_full /tmp/keep/ 2>/dev/null || exit 0
+          for i in 1 2 3 4 5 6 7 8; do
+            timeout 60 git fetch origin main && git reset -q --hard origin/main
+            mkdir -p data/salla_full && cp -r /tmp/keep/salla_full/. data/salla_full/
+            git add data/salla_full; git diff --cached --quiet && exit 0
+            git commit -q -m "🛍️ حصاد سلة كامل [vercel skip]"
+            timeout 60 git push origin HEAD:main && exit 0
+            sleep $((i * 5 + RANDOM % 10))
+          done
