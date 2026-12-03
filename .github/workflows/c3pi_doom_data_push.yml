@@ -129,6 +129,13 @@ jobs:
           set -e
           O=out/data; mkdir -p $O/live $O/pos_sales $O/vera $O/cache $O/health $O/juleb_reports
           cpf(){ [ -f "src/$1" ] && cp "src/$1" "$2" && echo "  + $2" || echo "  - ناقص: $1"; }
+          # علامة حداثة الدفع (لغرفة العمليات): متى اتدفع، والمود، وعمر ملف LIVE المصدر
+          python3 - "$O/health/doom_data_push.json" "${{ steps.m.outputs.mode }}" <<'PY'
+          import json, sys, datetime
+          try: g = json.load(open("src/data/live/live_days.json", encoding="utf-8")).get("generated_at")
+          except Exception: g = None
+          json.dump({"pushed_at_utc": datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"), "mode": sys.argv[2], "live_generated_at_riyadh": g}, open(sys.argv[1], "w"))
+          PY
           # كل دورة: LIVE
           cpf data/live/live_days.json $O/live/live_days.json
           cpf data/live/monthly_forecast.json $O/live/monthly_forecast.json
