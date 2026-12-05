@@ -1,16 +1,16 @@
 {
- "generated_at_utc": "2026-12-05T05:18:54.405022+00:00",
+ "generated_at_utc": "2026-12-05T05:19:17.020215+00:00",
  "alert_window_min": 20,
  "branches": {
   "1": {
    "label": "فرع 1",
-   "last_check_utc": "2026-12-05T05:18:54.405022+00:00",
+   "last_check_utc": "2026-12-05T05:19:17.020215+00:00",
    "last_check_ok": true,
    "alerts": []
   },
   "2": {
    "label": "فرع 2",
-   "last_check_utc": "2026-12-05T05:18:54.405022+00:00",
+   "last_check_utc": "2026-12-05T05:19:17.020215+00:00",
    "last_check_ok": true,
    "alerts": []
   }
