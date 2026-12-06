@@ -1,0 +1,34 @@
+name: Incentive video voiceover (Gemini TTS)
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/assortment-webhook-discovery-a4mxc6]
+    paths: [.github/workflows/incentive_video_tts.yml]
+concurrency: { group: incentive-video-tts, cancel-in-progress: false }
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          ref: claude/assortment-webhook-discovery-a4mxc6
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -q google-genai requests
+      - name: Generate voiceover
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY2: ${{ secrets.GEMINI_API_KEY2 }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          VO_VOICE: Charon
+        run: python incentive_video_tts.py
+      - name: Commit audio
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/incentive_video/vo_full.wav
+          git commit -m "🎙️ incentive video voiceover (Gemini TTS)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 10; done
