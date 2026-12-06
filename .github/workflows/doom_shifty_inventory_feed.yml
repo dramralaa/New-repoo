@@ -1,0 +1,34 @@
+# 📦 6 ديسمبر 2026: تغذية «الجرد بالسكان» في شيفتي (رصيد/تشغيلات/تكلفة/آخر بيع) - قراءة فقط من جوليب.
+# بيتشغّل من حلقة LIVE كل ~5 دقايق؛ بيرفع بيانات الفروع اللي فيها جرد مفتوح أو طلب «سحب الرصيد الآن» بس.
+name: 📦 [SHIFTY] تغذية الجرد
+on:
+  workflow_dispatch:
+concurrency: { group: shifty-inventory-feed, cancel-in-progress: false }
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: claude/assortment-webhook-discovery-a4mxc6
+          sparse-checkout: |
+            shifty_inventory_feed.py
+            shifty_hs_order_ingest.py
+            data/shifty_platform_key_doom.enc
+            data/stock_balance.json
+            data/products.json
+            data/rest_store/batch_expiry_doom.json
+            data/rest_store/pos_store.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests cryptography
+      - name: Feed Shifty inventory
+        env:
+          HS_PORTAL_PASS: ${{ secrets.HS_PORTAL_PASS }}
+          GH_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+        run: python shifty_inventory_feed.py

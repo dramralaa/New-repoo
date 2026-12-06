@@ -163,7 +163,7 @@ jobs:
             fi
             # 🛰️ 23 نوفمبر 2026: cron في GitHub مابيشتغلش بانتظام (غرفة المتابعة: «بيانات الداشبورد قديمة 12 س» و«فحص الأسعار قديم 11 س») -
             # نشغّل تحديث الداشبورد كل ساعة وفحص الأسعار كل 6 ساعات من الحلقة نفسها (قراءة/تحديث ملفات بس، مفيش طلبات لهنجر/جاهز).
-            for B2 in "doom_dashboard_hourly.yml:3600" "price_watch.yml:21600"; do
+            for B2 in "doom_dashboard_hourly.yml:3600" "price_watch.yml:21600" "doom_shifty_inventory_feed.yml:300"; do
               F2=${B2%%:*}; GAP2=${B2##*:}; LASTF=/tmp/last_pull_dispatch_$F2
               [ $((NOWTS - $(cat "$LASTF" 2>/dev/null || echo 0))) -ge $GAP2 ] || continue
               echo "$NOWTS" > "$LASTF"
