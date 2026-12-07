@@ -1,0 +1,69 @@
+# 🧾 7 ديسمبر 2026 (موافقة المالك): سحب بطيء بأثر رجعي لرؤوس فواتير شهر قديم إلى data/pos_orders/<شهر>.json (قراءة فقط) - يدوي فقط.
+# شهر واحد في كل تشغيلة. طلب كل 3 ثوانٍ، وقف فوري عند 401/403/429 أو أي 5xx بدون إعادة محاولة، ويكمل من حيث وقف.
+# pay_cap=0 (افتراضي): رؤوس فقط. pay_cap>0: يسحب طرق الدفع لعدد محدد من الفواتير (طلب/فاتورة) ويكمل في التشغيلات التالية.
+name: 🧾 [DOOM] سحب فواتير شهر قديم (بطيء)
+
+on:
+  workflow_dispatch:
+    inputs:
+      month:
+        description: 'الشهر (YYYY-MM)'
+        default: '2026-10'
+      req_cap:
+        description: 'سقف الطلبات'
+        default: '60'
+      pay_cap:
+        description: 'عدد فواتير سحب طرق الدفع في التشغيلة (0 = رؤوس فقط)'
+        default: '0'
+
+concurrency:
+  group: doom-pos-orders-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          ref: claude/assortment-webhook-discovery-a4mxc6
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          fetch-depth: 0
+      - name: Bring the backfill script from main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin main && git checkout origin/main -- pos_orders_backfill.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests
+      - name: Pull old-month order headers (read-only, slow)
+        env:
+          PLATFORM_PAUSE: ${{ vars.PLATFORM_PAUSE }}
+          JULEB_API_KEY: ${{ secrets.JULEB_API_KEY_DOOM }}
+          JULEB_API_BASE: https://medova.juleb.com/api/v1
+          MONTH: ${{ inputs.month }}
+          REQ_CAP: ${{ inputs.req_cap }}
+          PAY_CAP: ${{ inputs.pay_cap }}
+        run: |
+          [ -n "$JULEB_API_KEY" ] || { echo "⛔ مفتاح دوم غير موجود"; exit 1; }
+          case ",$(echo "$PLATFORM_PAUSE" | tr 'A-Z;' 'a-z,')," in *,juleb,*|*,all,*) echo "⛔ زرار الإيقاف مفعّل"; exit 0;; esac
+          python pos_orders_backfill.py
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/pos_orders/ 2>/dev/null || true
+          git diff --cached --quiet && { echo "لا تغيير"; exit 0; }
+          git commit -q -m "🧾 فواتير شهر قديم بأثر رجعي (${{ inputs.month }}) [vercel skip]"
+          for i in 1 2 3 4 5; do
+            timeout 60 git push && exit 0
+            timeout 60 git fetch origin claude/assortment-webhook-discovery-a4mxc6
+            git rebase -X theirs origin/claude/assortment-webhook-discovery-a4mxc6 || git rebase --abort
+            sleep $((i*3))
+          done
+          exit 1
