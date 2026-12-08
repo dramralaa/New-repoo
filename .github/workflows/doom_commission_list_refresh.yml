@@ -1,0 +1,111 @@
+name: "📋 [DOOM] تحديث ليستة العمولة الحية (طلب واحد لكل تشغيلة)"
+
+# 8 ديسمبر 2026 (طلب المالك، v90): ليستة العمولة (9.6 ألف صنف) محدّثة دائمًا بدل مرة كل ليلة.
+# تُطلَق من doom_live_loop.yml كل دورتين (~18 دقيقة) بـworkflow_dispatch (cron هنا احتياطي كل 30 دقيقة فقط).
+# تقرير واحد فقط لكل تشغيلة (خدمة التقارير: دخول + طلب + متابعة كل 3 ث + تنزيل) ≈ 10-15 طلب ← <= 4 تشغيلات/ساعة ≈ 60 طلب/ساعة (الحد 550).
+# حماية: (1) نفس concurrency مع التقارير الليلية (لا دخولان معًا) (2) فاصل أدنى 12 دقيقة بين تشغيلتين (3) 3 فشل متتالية = قاطع توقف 6 ساعات
+# (4) يُكتب الملف في الريبو فقط لو تغيّرت الصفوف فعلًا (لا commit كل تشغيلة) (5) زر الإيقاف PLATFORM_PAUSE.
+# الحالة في data/juleb_reports/commission_list_live_state.json (على main). لإعادة تشغيل القاطع يدويًا: امسح الحقل breaker_until.
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: juleb-reporting-client
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PLATFORM_PAUSE: ${{ vars.PLATFORM_PAUSE }}
+      MODE: run
+      BRAND: doom
+      JULEB_REPORT_USER: ${{ secrets.JULEB_REPORT_USER }}
+      JULEB_REPORT_PASS: ${{ secrets.JULEB_REPORT_PASS }}
+      JULEB_REPORT_USER2: ${{ secrets.JULEB_REPORT_USER2 }}
+      JULEB_REPORT_PASS2: ${{ secrets.JULEB_REPORT_PASS2 }}
+      MIN_GAP_MIN: '12'
+      MAX_FAILS: '3'
+      BREAKER_HOURS: '6'
+      WAIT_S: '300'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          ref: main
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests openpyxl
+      - name: Gate (pause / min gap / breaker)
+        id: gate
+        run: |
+          case ",$(echo "$PLATFORM_PAUSE" | tr 'A-Z;' 'a-z,')," in *,juleb,*|*,all,*) echo "⛔ زرار الإيقاف مفعّل"; echo "go=0" >> $GITHUB_OUTPUT; exit 0;; esac
+          python3 - <<'PY' >> $GITHUB_OUTPUT
+          import json, os, time
+          p = "data/juleb_reports/commission_list_live_state.json"
+          try: st = json.load(open(p, encoding="utf-8"))
+          except Exception: st = {}
+          now = time.time()
+          if now < float(st.get("breaker_until") or 0):
+              print("⛔ القاطع مفعّل حتى", time.strftime("%H:%M UTC", time.gmtime(st["breaker_until"])), file=__import__("sys").stderr); print("go=0"); raise SystemExit
+          if now - float(st.get("last_run_ts") or 0) < int(os.environ["MIN_GAP_MIN"]) * 60:
+              print("⏭️ أقل من الفاصل الأدنى من آخر تشغيلة", file=__import__("sys").stderr); print("go=0"); raise SystemExit
+          print("go=1")
+          PY
+      - name: Product commission list (single report request)
+        if: steps.gate.outputs.go == '1'
+        id: fetch
+        continue-on-error: true
+        env:
+          REPORT_ID: 63ff01a38d7b03210d8015f2
+          OUT_NAME: doom_product_commission_list
+          FILTERS_JSON: NONE
+          ADDITIONAL_JSON: '[{"accessor":"product.pharmacist_commission","title":"Pharmacist Commission"},{"accessor":"product.barcode","title":"Barcode"}]'
+        run: python juleb_reporting_client.py
+      - name: Commit (only if rows changed) + breaker state
+        if: always() && steps.gate.outputs.go == '1'
+        env:
+          FETCH_OUTCOME: ${{ steps.fetch.outcome }}
+          TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${TOKEN}@github.com/dramralaa/juleb-daily-report.git
+          mkdir -p /tmp/o && cp data/juleb_reports/doom_product_commission_list.json /tmp/o/new.json 2>/dev/null || true
+          for BR in main claude/assortment-webhook-discovery-a4mxc6; do
+            for i in 1 2 3 4; do
+              { timeout 120 git fetch -q origin "$BR" && git reset -q --hard FETCH_HEAD; } || { sleep $((i * 4)); continue; }
+              python3 - <<'PY'
+          import json, os, time
+          new_p, cur_p = "/tmp/o/new.json", "data/juleb_reports/doom_product_commission_list.json"
+          st_p = "data/juleb_reports/commission_list_live_state.json"
+          try: st = json.load(open(st_p, encoding="utf-8"))
+          except Exception: st = {}
+          ok = os.environ.get("FETCH_OUTCOME") == "success" and os.path.exists(new_p) and os.path.getmtime(new_p) > time.time() - 900
+          st["last_run_ts"] = time.time()
+          if ok:
+              new = json.load(open(new_p, encoding="utf-8"))
+              rows = new.get("rows") if "rows" in new else (new.get("data") or {}).get("rows")
+              try: cur = json.load(open(cur_p, encoding="utf-8")); crow = cur.get("rows") if "rows" in cur else (cur.get("data") or {}).get("rows")
+              except Exception: crow = None
+              st["fails"] = 0; st["last_ok_ts"] = time.time()
+              if rows and rows != crow:
+                  json.dump(new, open(cur_p, "w", encoding="utf-8"), ensure_ascii=False, default=str); st["last_change_ts"] = time.time()
+          else:
+              st["fails"] = int(st.get("fails") or 0) + 1
+              if st["fails"] >= int(os.environ.get("MAX_FAILS", "3")):
+                  st["breaker_until"] = time.time() + float(os.environ.get("BREAKER_HOURS", "6")) * 3600
+          json.dump(st, open(st_p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+          PY
+              git add data/juleb_reports/doom_product_commission_list.json data/juleb_reports/commission_list_live_state.json
+              git diff --cached --quiet && break
+              git commit -q -m "📋 ليستة العمولة الحية [vercel skip] [skip ci]"
+              timeout 60 git push -q origin HEAD:"$BR" && break
+              sleep $((i * 3))
+            done
+          done

@@ -333,6 +333,12 @@ jobs:
                 doom_trial_report/data_cache/live_days.json=data/live/live_days.json \
                 doom_trial_report/data_cache/monthly_forecast.json=data/live/monthly_forecast.json || echo "⚠️ نسخ LIVE لـ main ما تمش"
             fi
+            # 8 ديسمبر 2026 (v90): ليستة العمولة الحية - كل دورتين (~18 دقيقة) نطلق workflow منفصل (طلب تقرير واحد، له قاطع وفاصل أدنى ومجموعة concurrency خاصة). فشل الإطلاق ما يوقفش الحلقة.
+            if [ $((CYCLE % 2)) -eq 1 ] && [ -n "$VERA_PUSH_TOKEN" ]; then
+              CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -X POST -H "Authorization: token $VERA_PUSH_TOKEN" -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/doom_commission_list_refresh.yml/dispatches" -d '{"ref":"main"}' 2>/dev/null || echo 000)
+              echo "📋 إطلاق تحديث ليستة العمولة: HTTP $CODE"
+            fi
             ELAPSED=$(( $(date +%s) - START ))
             [ $ELAPSED -ge $DURATION ] && break
             H=$((10#$(TZ=Asia/Riyadh date +%H)))
