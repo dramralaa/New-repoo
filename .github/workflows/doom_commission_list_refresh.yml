@@ -5,6 +5,8 @@ name: "📋 [DOOM] تحديث ليستة العمولة الحية (طلب وا�
 # تقرير واحد فقط لكل تشغيلة (خدمة التقارير: دخول + طلب + متابعة كل 3 ث + تنزيل) ≈ 10-15 طلب ← <= 4 تشغيلات/ساعة ≈ 60 طلب/ساعة (الحد 550).
 # حماية: (1) نفس concurrency مع التقارير الليلية (لا دخولان معًا) (2) فاصل أدنى 12 دقيقة بين تشغيلتين (3) 3 فشل متتالية = قاطع توقف 6 ساعات
 # (4) يُكتب الملف في الريبو فقط لو تغيّرت الصفوف فعلًا (لا commit كل تشغيلة) (5) زر الإيقاف PLATFORM_PAUSE.
+# 8-12 (v92): + عمودان إضافيان في نفس الطلب (write_uid/write_date على product.product) لمعرفة مين عدّل الليستة ومتى؛ وسجل تغييرات مختصر في data/juleb_reports/commission_list_changes.json.
+#   لو خدمة التقارير رفضت العمودين: الخطوة التالية تعيد الطلب بدونهما (طلب واحد إضافي فقط في التشغيلة الفاشلة)، وبعد فشلين متتاليين للعمودين تتوقف المحاولة (state.write_fields_unsupported).
 # الحالة في data/juleb_reports/commission_list_live_state.json (على main). لإعادة تشغيل القاطع يدويًا: امسح الحقل breaker_until.
 on:
   schedule:
@@ -57,9 +59,29 @@ jobs:
               print("⏭️ أقل من الفاصل الأدنى من آخر تشغيلة", file=__import__("sys").stderr); print("go=0"); raise SystemExit
           print("go=1")
           PY
-      - name: Product commission list (single report request)
+      - name: Decide write-fields
         if: steps.gate.outputs.go == '1'
+        id: wf
+        run: |
+          python3 - <<'PY' >> $GITHUB_OUTPUT
+          import json
+          try: st = json.load(open("data/juleb_reports/commission_list_live_state.json", encoding="utf-8"))
+          except Exception: st = {}
+          print("use=0" if st.get("write_fields_unsupported") else "use=1")
+          PY
+      - name: Product commission list (single report request + write_uid/write_date)
+        if: steps.gate.outputs.go == '1' && steps.wf.outputs.use == '1'
         id: fetch
+        continue-on-error: true
+        env:
+          REPORT_ID: 63ff01a38d7b03210d8015f2
+          OUT_NAME: doom_product_commission_list
+          FILTERS_JSON: NONE
+          ADDITIONAL_JSON: '[{"accessor":"product.pharmacist_commission","title":"Pharmacist Commission"},{"accessor":"product.barcode","title":"Barcode"},{"accessor":"product.write_uid","title":"Write User"},{"accessor":"product.write_date","title":"Write Date"}]'
+        run: python juleb_reporting_client.py
+      - name: Fallback (same request without write fields)
+        if: steps.gate.outputs.go == '1' && (steps.wf.outputs.use == '0' || steps.fetch.outcome == 'failure')
+        id: fetch2
         continue-on-error: true
         env:
           REPORT_ID: 63ff01a38d7b03210d8015f2
@@ -70,7 +92,9 @@ jobs:
       - name: Commit (only if rows changed) + breaker state
         if: always() && steps.gate.outputs.go == '1'
         env:
-          FETCH_OUTCOME: ${{ steps.fetch.outcome }}
+          FETCH_OUTCOME: ${{ steps.fetch2.outcome == 'success' && 'success' || steps.fetch.outcome }}
+          FETCH1_OUTCOME: ${{ steps.fetch.outcome }}
+          FETCH2_OUTCOME: ${{ steps.fetch2.outcome }}
           TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
@@ -88,6 +112,12 @@ jobs:
           except Exception: st = {}
           ok = os.environ.get("FETCH_OUTCOME") == "success" and os.path.exists(new_p) and os.path.getmtime(new_p) > time.time() - 900
           st["last_run_ts"] = time.time()
+          # تتبع دعم write_uid/write_date: فشل الطلب الأول ونجح البديل = العمودان غير مدعومين (مرتان متتاليتان → توقف المحاولة)
+          if os.environ.get("FETCH1_OUTCOME") == "failure" and os.environ.get("FETCH2_OUTCOME") == "success":
+              st["write_fields_fail"] = int(st.get("write_fields_fail") or 0) + 1
+              if st["write_fields_fail"] >= 2: st["write_fields_unsupported"] = True
+          elif os.environ.get("FETCH1_OUTCOME") == "success":
+              st["write_fields_fail"] = 0
           if ok:
               new = json.load(open(new_p, encoding="utf-8"))
               rows = new.get("rows") if "rows" in new else (new.get("data") or {}).get("rows")
@@ -95,6 +125,31 @@ jobs:
               except Exception: crow = None
               st["fails"] = 0; st["last_ok_ts"] = time.time()
               if rows and rows != crow:
+                  # سجل تغييرات مختصر: لكل صنف تغيّرت نسبة عمولته (من/إلى + write_uid/write_date لو موجودين)، مقسّم باليوم (الرياض)، آخر 30 يومًا
+                  if crow:
+                      import datetime as _dt
+                      TIER = {11: "SUPER 11%", 7: "DIAMOND 7%", 4: "GOLD 4%", 2: "SILVER 2%"}
+                      pct = lambda r: float(r.get("Pharmacist Commission") or 0)
+                      old_m = {str(r.get("internal_ref")): r for r in crow}
+                      ch_p = "data/juleb_reports/commission_list_changes.json"
+                      try: lg = json.load(open(ch_p, encoding="utf-8"))
+                      except Exception: lg = {}
+                      days = lg.get("days") or {}
+                      rd = _dt.datetime.utcnow() + _dt.timedelta(hours=3)
+                      day, hhmm = rd.strftime("%Y-%m-%d"), rd.strftime("%H:%M")
+                      ents = days.setdefault(day, [])
+                      for r in rows:
+                          k = str(r.get("internal_ref")); o = old_m.get(k)
+                          a = pct(o) if o else 0.0; b = pct(r)
+                          if a != b and len(ents) < 4000:
+                              ents.append([k, r.get("product_name"), a, b, TIER.get(int(a)), TIER.get(int(b)), r.get("Write User"), r.get("Write Date"), hhmm])
+                      new_keys = {str(r.get("internal_ref")) for r in rows}
+                      for k, o in old_m.items():
+                          if k not in new_keys and pct(o) and len(ents) < 4000:
+                              ents.append([k, o.get("product_name"), pct(o), 0.0, TIER.get(int(pct(o))), None, None, None, hhmm])
+                      for d in sorted(days)[:-30]: days.pop(d)
+                      lg = {"updated_at": rd.strftime("%Y-%m-%d %H:%M") + " (الرياض)", "columns": ["code", "name", "from_pct", "to_pct", "from_tier", "to_tier", "write_uid", "write_date", "detected_hhmm"], "days": days}
+                      json.dump(lg, open(ch_p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
                   json.dump(new, open(cur_p, "w", encoding="utf-8"), ensure_ascii=False, default=str); st["last_change_ts"] = time.time()
           else:
               st["fails"] = int(st.get("fails") or 0) + 1
@@ -103,6 +158,7 @@ jobs:
           json.dump(st, open(st_p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
           PY
               git add data/juleb_reports/doom_product_commission_list.json data/juleb_reports/commission_list_live_state.json
+              [ -f data/juleb_reports/commission_list_changes.json ] && git add data/juleb_reports/commission_list_changes.json || true
               git diff --cached --quiet && break
               git commit -q -m "📋 ليستة العمولة الحية [vercel skip] [skip ci]"
               timeout 60 git push -q origin HEAD:"$BR" && break

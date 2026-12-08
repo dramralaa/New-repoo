@@ -3,6 +3,7 @@
 # - 2-12 (v48): + data/cache/purchase_receipts.json و data/health/control_room.json (كل ساعة)، و monthly_targets من data_cache.
 # - 2-12 (v51): + كل كاش doom_trial_report/data_cache (الحالي كل ساعة، والأرشيفات يوميًا) + data/juleb_reports/doom_*.json + قوايم مرجعية.
 # - 2-12 (R-02): + data/health/* + data/delta/* + نشاط المنصات + فيرا (vera-repo live-store/main + ملفات vera_* من فرع النشر).
+# - 8-12 (v92): تارجت الصيادلة monthly_targets.json (من فرع النشر؛ ما فيهوش ديسمبر لأن ديسمبر تارجت فروع) + data/branch_targets.json (تارجت الفروع، موجود على فرع النشر بس) + juleb_reports/commission_list_changes.json (سجل تعديلات الليستة) + vera/pos_store_delta.json كل ساعة (آخر 3 أيام).
 # - الإيقاع: كل 10 دقايق ملفات LIVE بس؛ كل ساعة (الدقيقة <10) + الرصيد والمبيعات الشهرية والمطابقات وملفات فيرا؛ يوميًا 03:0x UTC كل حاجة + **إعادة ضبط التاريخ** (commit يتيم واحد بـforce) عشان الريبو ما يكبرش.
 # - commit واحد مجمّع لكل دورة، وبس لو فيه تغيير. قراءة فقط من ريبونا؛ صفر طلبات لجوليب أو المنصات.
 # - يحتاج سر C3PI_DATA_TOKEN (Contents: Read & write على 3pi-company/doom-data). من غيره بيخرج بنجاح من غير ما يعمل حاجة.
@@ -75,6 +76,8 @@ jobs:
             /doom_trial_report/data_cache/*.json
             /doom_trial_report/wasfaty_items.json
             /data/juleb_reports/doom_*.json
+            /data/juleb_reports/commission_list_changes.json
+            /doom_trial_report/data_cache/branch_targets.json
             /data/vat_item_ratios.json
             /data/doom_supplier_list.json
             /data/inventory_value_history.json
@@ -165,6 +168,30 @@ jobs:
             for f in offers.json status.json discover.json images_report.json delta_enrich.csv; do cpf data/delta/$f $O/delta/$f; done
             for f in delivery_platform_activity jahez_note_activity hs_price_gate; do cpf data/$f.json $O/$f.json; done
             # R-09 (02-12): مقارنة كتالوج المنصات لدوم + آخر مزامنة مخزون هنجر/جاهز
+            # v92 (8-12): تارجت الفروع (على فرع النشر بس) + سجل تعديلات ليستة العمولة + دلتا فيرا كل ساعة
+            cpf doom_trial_report/data_cache/branch_targets.json $O/branch_targets.json
+            cpf data/juleb_reports/commission_list_changes.json $O/juleb_reports/commission_list_changes.json
+            python3 - src/data/rest_store/vera_pos_store.json "$O/vera/pos_store_delta.json" <<'PYD' || echo "⚠️ دلتا فيرا فشلت (مش بيوقف الدفع)"
+          import json, sys, datetime
+          try: d = json.load(open(sys.argv[1], encoding="utf-8"))
+          except Exception as e: print("- ناقص: vera_pos_store", e); raise SystemExit(0)
+          cut = (datetime.datetime.utcnow() + datetime.timedelta(hours=3) - datetime.timedelta(days=3)).strftime("%Y-%m-%d")  # آخر 3 أيام بتوقيت الرياض (اليوم + 3 قبله تقريبًا)
+          def day(o):
+              try: return (datetime.datetime.strptime(str(o.get("date_order"))[:19], "%Y-%m-%dT%H:%M:%S") + datetime.timedelta(hours=3)).strftime("%Y-%m-%d")
+              except Exception: return ""
+          oids = {k for k, o in (d.get("orders") or {}).items() if day(o) >= cut}
+          sess = {str((d["orders"][k] or {}).get("session_id")) for k in oids}
+          out = {"delta": True, "from_date": cut, "orders_count": len(oids),
+                 "orders": {k: d["orders"][k] for k in oids},
+                 "lines": {k: v for k, v in (d.get("lines") or {}).items() if k in oids},
+                 "pays": {k: v for k, v in (d.get("pays") or {}).items() if k in oids},
+                 "lines_final": {k: v for k, v in (d.get("lines_final") or {}).items() if k in oids},
+                 "sessions": {k: v for k, v in (d.get("sessions") or {}).items() if k in sess},
+                 "configs": d.get("configs"), "methods": d.get("methods"), "users": d.get("users")}
+          for k in ("orders_synced_at", "orders_synced_from", "products_at", "static_at", "last_run", "since_sync"): out[k] = d.get(k)
+          json.dump(out, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+          import os; print("  + vera/pos_store_delta.json", len(oids), "orders", os.path.getsize(sys.argv[2]) // 1024, "KB")
+          PYD
             cpf data/doom_platform_catalog_audit.json $O/platform_catalog_audit.json
             # v90 (8-12): نفس الملفات بالاسم الكامل اللي تتوقعه لوحة كلاودفلير (بجانب الأسماء القديمة platform_catalog_audit.json و vera/platform_catalog_audit.json)
             cpf data/doom_platform_catalog_audit.json $O/doom_platform_catalog_audit.json
