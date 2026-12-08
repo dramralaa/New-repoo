@@ -85,6 +85,9 @@ jobs:
           repository: dramralaa/juleb-daily-report
           token: ${{ secrets.CROSS_REPO_TOKEN }}
           ref: main
+      - name: علامة اكتمال الـcheckout
+        if: env.SKIP != '1'
+        run: echo "CO=1" >> "$GITHUB_ENV"
       - name: 🔒 المجدول لا يبدأ قبل نجاح البوش الكامل
         if: env.SKIP != '1' && env.MODE == 'diff'
         run: |
@@ -120,7 +123,7 @@ jobs:
           SNAPSHOT_LIVE_FALLBACK: '0'
         run: python silent_run.py hungerstation_stock_sync.py
       - name: Commit result
-        if: always() && env.SKIP != '1'
+        if: always() && env.SKIP != '1' && env.CO == '1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
