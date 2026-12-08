@@ -1,0 +1,65 @@
+name: "🧾 [DOOM] بناء آخر سعر شراء لكل صنف (من الكاش، بلا اتصال بجوليب)"
+
+# 8 ديسمبر 2026 (v91): يبني doom_trial_report/data_cache/last_purchase_by_product.json من أسطر الاستلام المخزنة
+# (data/juleb_reports/vendor_receipts_*.json). صفر طلبات لجوليب أو المنصات. c3pi_doom_data_push ينسخه تلقائيًا إلى doom-data/data/cache/.
+# يعمل بعد كل تشغيلة ناجحة لخدمة التقارير (تجلب الاستلامات يوميًا 00:23 UTC) + cron احتياطي يومي + يدوي.
+on:
+  workflow_run:
+    workflows: ["📊 [JULEB] خدمة التقارير (check / run)"]
+    types: [completed]
+  schedule:
+    - cron: '40 1 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: doom-last-purchase-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (deploy branch = الأحدث)
+        uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          ref: claude/assortment-webhook-discovery-a4mxc6
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install pandas
+      - name: Build
+        run: python3 last_purchase_build.py
+      - name: Commit to deploy branch + main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          F=doom_trial_report/data_cache/last_purchase_by_product.json
+          cp "$F" /tmp/lp.json
+          for B in claude/assortment-webhook-discovery-a4mxc6 main; do
+            for i in 1 2 3 4; do
+              { timeout 120 git fetch -q origin "$B" && git reset -q --hard FETCH_HEAD; } || { sleep $((i * 5)); continue; }
+              cp /tmp/lp.json "$F"
+              # generated_at يتغير كل تشغيلة: لا نعمل commit إلا لو تغيّرت الأصناف فعلًا
+              if git diff --quiet -- "$F"; then break; fi
+              python3 - <<'PY'
+          import json, subprocess
+          F = "doom_trial_report/data_cache/last_purchase_by_product.json"
+          old = subprocess.run(["git", "show", "HEAD:" + F], capture_output=True, text=True)
+          try:
+              a = json.loads(old.stdout); b = json.load(open(F, encoding="utf-8"))
+              same = a.get("items") == b.get("items")
+          except Exception:
+              same = False
+          raise SystemExit(0 if same else 1)
+          PY
+              if [ $? -eq 0 ]; then git checkout -q -- "$F"; break; fi
+              git add "$F"
+              git commit -q -m "🧾 آخر سعر شراء لكل صنف [vercel skip] [skip ci]"
+              timeout 60 git push -q origin HEAD:"$B" && break
+              sleep $((i * 3))
+            done
+          done
