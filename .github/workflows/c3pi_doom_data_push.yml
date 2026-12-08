@@ -173,7 +173,7 @@ jobs:
             for f in shifts jahez_sync jahez_cancelled_orders platform_catalog_audit hungerstation_stock_sync_last_run hungerstation_price_sync delivery_audit orders_index_2026 fin_lines_2026 stock_balance_web; do cpf data/vera_$f.json $O/vera/$f.json; done
             [ -f vr_store/data/vera_dash_pack.json ] && cp vr_store/data/vera_dash_pack.json $O/vera/dash_pack.json && echo "  + vera/dash_pack.json" || echo "  - ناقص: vera dash_pack"
             [ -f vr_store/data/vera_purchase_receipts.json ] && cp vr_store/data/vera_purchase_receipts.json $O/vera/purchase_receipts.json || true
-            [ -s "$O/vera/purchase_receipts.json" ] || cpf data/rest_store/vera_purchase_receipts.json $O/vera/purchase_receipts.json
+            [ -f vr_store/data/vera_purchase_receipts.json ] || cpf data/rest_store/vera_purchase_receipts.json $O/vera/purchase_receipts.json
             [ -f vr_main/data/vera_monthly_targets.json ] && cp vr_main/data/vera_monthly_targets.json $O/vera/monthly_targets.json && echo "  + vera/monthly_targets.json" || true
             [ -f src/doom_trial_report/data_cache/monthly_targets.json ] && cpf doom_trial_report/data_cache/monthly_targets.json $O/monthly_targets.json || cpf data/monthly_targets.json $O/monthly_targets.json
           fi
@@ -309,7 +309,7 @@ jobs:
             cpf data/doom_hs_live_catalog.json $O/hs_live_catalog.json
             cpf data/jahez_live_catalog.json $O/jahez_live_catalog.json
             [ -f vr_store/data/vera_pos_store.json ] && cp vr_store/data/vera_pos_store.json $O/vera/pos_store.json && echo "  + vera/pos_store.json" || true
-            [ -s "$O/vera/pos_store.json" ] || cpf data/rest_store/vera_pos_store.json $O/vera/pos_store.json
+            [ -f vr_store/data/vera_pos_store.json ] || cpf data/rest_store/vera_pos_store.json $O/vera/pos_store.json
             cpf data/rest_store/batch_expiry_vera.json $O/vera/batch_expiry.json
           fi
           # سلامة: ممنوع أي نمط سر
