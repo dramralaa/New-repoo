@@ -166,6 +166,9 @@ jobs:
             for f in delivery_platform_activity jahez_note_activity hs_price_gate; do cpf data/$f.json $O/$f.json; done
             # R-09 (02-12): مقارنة كتالوج المنصات لدوم + آخر مزامنة مخزون هنجر/جاهز
             cpf data/doom_platform_catalog_audit.json $O/platform_catalog_audit.json
+            # v90 (8-12): نفس الملفات بالاسم الكامل اللي تتوقعه لوحة كلاودفلير (بجانب الأسماء القديمة platform_catalog_audit.json و vera/platform_catalog_audit.json)
+            cpf data/doom_platform_catalog_audit.json $O/doom_platform_catalog_audit.json
+            cpf data/vera_platform_catalog_audit.json $O/vera_platform_catalog_audit.json
             for f in hungerstation_stock_sync_last_run jahez_sync; do cpf data/$f.json $O/$f.json; done
             for f in shifts jahez_sync jahez_cancelled_orders platform_catalog_audit hungerstation_stock_sync_last_run hungerstation_price_sync delivery_audit orders_index_2026 fin_lines_2026 stock_balance_web; do cpf data/vera_$f.json $O/vera/$f.json; done
             [ -f vr_store/data/vera_dash_pack.json ] && cp vr_store/data/vera_dash_pack.json $O/vera/dash_pack.json && echo "  + vera/dash_pack.json" || echo "  - ناقص: vera dash_pack"
