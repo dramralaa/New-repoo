@@ -132,6 +132,7 @@ jobs:
           # كل دورة: LIVE
           cpf data/live/live_days.json $O/live/live_days.json
           cpf data/live/monthly_forecast.json $O/live/monthly_forecast.json
+          cpf data/live/offers_active.json $O/live/offers_active.json
           if [ "$MODE" != "live" ]; then
             cpf data/stock_balance.json $O/stock_balance.json
             CUR=$(date -u +%Y-%m); PREV=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)
