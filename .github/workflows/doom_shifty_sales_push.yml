@@ -45,6 +45,7 @@ jobs:
         env:
           HS_PORTAL_PASS: ${{ secrets.HS_PORTAL_PASS }}
           TARGETS_GH_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+          DOOM_DATA_TOKEN: ${{ secrets.C3PI_DATA_TOKEN }}   # v93: قراءة التارجت من doom-data (المصدر الوحيد)، والاحتياطي فرع النشر
           SHIFTY_SOURCE: cache
           FINAL_ATTEMPT: ${{ github.event.schedule == '50 21 * * *' }}
         run: python shifty_sales_push.py

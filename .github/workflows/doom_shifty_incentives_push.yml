@@ -49,6 +49,7 @@ jobs:
           JULEB_PASS: ${{ secrets.JULEB_PASS }}
           HS_PORTAL_PASS: ${{ secrets.HS_PORTAL_PASS }}
           TARGETS_GH_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+          DOOM_DATA_TOKEN: ${{ secrets.C3PI_DATA_TOKEN }}   # v93: قراءة التارجت من doom-data (المصدر الوحيد)، والاحتياطي فرع النشر
           # التشغيل اليدوي بيتجاوز حارس "محدّث لحد أمس" (بعد تغيير تارجت أو أرقام)؛ الجدولة تفضل بالحارس
           INCENTIVES_FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
           INCENTIVES_INTRADAY: ${{ inputs.intraday }}
