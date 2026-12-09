@@ -2,7 +2,7 @@ name: "🏷️ [DOOM] أسعار العروض الحية من جوليب (Promot
 
 # 9 ديسمبر 2026 (v96، موافقة المالك الصريحة 2026-12-09): تغذية عمود «سعر العرض الحالي في جوليب» في تقرير الألبان والأطفال.
 # المصدر: تقرير Promotion Product (id 6a4274dc98e612231caa7537) بخدمة التقارير؛ قراءة فقط، من غير أي كتابة في جوليب.
-# ⚠️ الجدولة معطّلة عمدًا: أول تشغيلة يدوية على دوم 1 فقط (branches=1) ثم تقرير للمالك قبل تعميمها على الفروع الأربعة وفيرا.
+# ✅ 9 ديسمبر 2026 (v97): اتحقّق من دوم 1 و2 و3 و4 (فلتر الفرع شغّال، المبيعات خاصة بكل فرع) والجدولة اتفعّلت كل ساعتين للفروع الأربعة. فيرا لا.
 # القواعد: طلب تقرير واحد لكل فرع، فاصل 3 ثوانٍ بين الطلبات (داخل العميل وبين الفروع)، توقف فوري عند 401/403/429،
 #   قاطع توقف 6 ساعات بعد 3 إخفاقات متتالية، زر PLATFORM_PAUSE، نفس concurrency مع بقية تقارير جوليب،
 #   نافذة بيع 7 أيام. التجدد المخطّط عند التفعيل: كل ساعتين (≈10–15 طلب لكل فرع لكل تشغيلة ← ≈20–30 نداء/ساعة من حد 550).
@@ -18,7 +18,8 @@ on:
       days:
         description: "نافذة البيع بالأيام"
         default: "7"
-  # schedule:   # يُفعَّل لاحقًا بقرار المالك: '7 */2 * * *'
+  schedule:   # 9-12 (v97، قرار المالك): كل ساعتين للفروع الأربعة. (cron هذا الريبو غير منتظم، فحلقة LIVE بتطلقه كل ساعتين كأساس؛ الفاصل الأدنى 12 دقيقة بيمنع التكرار)
+    - cron: '7 */2 * * *'
 
 concurrency:
   group: juleb-reporting-client
@@ -37,7 +38,7 @@ jobs:
       JULEB_REPORT_USER2: ${{ secrets.JULEB_REPORT_USER2 }}
       JULEB_REPORT_PASS2: ${{ secrets.JULEB_REPORT_PASS2 }}
       REPORT_ID: 6a4274dc98e612231caa7537
-      BRANCHES: ${{ inputs.branches || '1' }}
+      BRANCHES: ${{ inputs.branches || '1,2,3,4' }}
       DAYS_WINDOW: ${{ inputs.days || '7' }}
       MIN_GAP_MIN: '12'
       MAX_FAILS: '3'
@@ -158,7 +159,7 @@ jobs:
               pa = [f(r.get(m.get("price_after"))) for r in rows if isinstance(r, dict)]
               pnames = Counter(str(r.get(m.get("promotion_code")) or "") for r in rows if isinstance(r, dict))
               pcount = Counter(str(r.get(m.get("product_code")) or "") for r in rows if isinstance(r, dict))
-              try: res = json.load(open("data/juleb_api/reporting_client_result.json", encoding="utf-8")).get("generate") or {}
+              try: res = json.load(open(f"/tmp/raw/result_b{b}.json", encoding="utf-8")).get("generate") or {}  # 9-12: نتيجة كل فرع (كانت بتقرا آخر نتيجة لكل الفروع فتظهر فلاتر آخر فرع في probe)
               except Exception: res = {}
               probe[b] = {"request": {k: res.get(k) for k in ("status", "errors", "records", "filters", "last_percent", "signed_url_ok", "xlsx_http", "dropped_columns")},
                           "rows_sold_gt0": sum(1 for q in qs if q > 0), "rows_qty0": sum(1 for q in qs if q <= 0),

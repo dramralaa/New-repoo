@@ -344,6 +344,17 @@ jobs:
                 echo "📤 دفع doom-data فور الدورة (live): HTTP $CODE"
               fi
             fi
+            # 9 ديسمبر 2026 (v97، قرار المالك): أسعار العروض الحية من جوليب كل ساعتين للفروع الأربعة (طلب تقرير واحد لكل فرع؛ workflow له قاطع وفاصل أدنى ومجموعة concurrency).
+            # الإطلاق من الحلقة (cron هذا الريبو غير منتظم). مفيش طلبات هنا، والفشل ما يوقفش الحلقة. فيرا لا.
+            if [ -n "$VERA_PUSH_TOKEN" ]; then
+              NOWO=$(date +%s)
+              if [ $((NOWO - $(cat /tmp/last_offers_dispatch 2>/dev/null || echo 0))) -ge 7200 ]; then
+                echo "$NOWO" > /tmp/last_offers_dispatch
+                CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -X POST -H "Authorization: token $VERA_PUSH_TOKEN" -H "Accept: application/vnd.github+json" \
+                  "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/doom_offers_pull.yml/dispatches" -d '{"ref":"main","inputs":{"branches":"1,2,3,4"}}' 2>/dev/null || echo 000)
+                echo "🏷️ إطلاق أسعار العروض الحية (4 فروع): HTTP $CODE"
+              fi
+            fi
             # 8 ديسمبر 2026 (v90): ليستة العمولة الحية - كل دورتين (~18 دقيقة) نطلق workflow منفصل (طلب تقرير واحد، له قاطع وفاصل أدنى ومجموعة concurrency خاصة). فشل الإطلاق ما يوقفش الحلقة.
             if [ $((CYCLE % 2)) -eq 1 ] && [ -n "$VERA_PUSH_TOKEN" ]; then
               CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -X POST -H "Authorization: token $VERA_PUSH_TOKEN" -H "Accept: application/vnd.github+json" \
