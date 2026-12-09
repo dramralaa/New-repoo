@@ -105,10 +105,10 @@ jobs:
           now = time.time(); st["last_run_ts"] = now
           done = os.environ.get("DONE_BRANCHES", "").split()
           norm = lambda s: re.sub(r"[^a-z0-9]", "", str(s).lower())
-          WANT = {"product_code": ["productcode", "code", "defaultcode", "internalreference"],
+          WANT = {"product_code": ["productref", "productcode", "code", "defaultcode", "internalreference"],
                   "barcode": ["barcode"],
                   "promotion_code": ["promotioncode", "promotion", "promocode"],
-                  "price_before": ["salepricebeforediscount", "pricebeforediscount", "beforediscount"],
+                  "price_before": ["salepricebeforediscount", "salepricebeforediscount", "pricebeforediscount", "beforediscount"],
                   "discount_amount": ["discountamount", "discount", "perunitdiscount"],
                   "price_after": ["salepriceafterdiscount", "priceafterdiscount", "afterdiscount"],
                   "qty": ["quantitysold", "soldqty", "qty"],
@@ -153,7 +153,19 @@ jobs:
                                 "price_before": f(r.get(m.get("price_before"))), "discount_amount": f(r.get(m.get("discount_amount"))),
                                 "price_after": after if sold else None, "price_incl_tax": f(r.get(m.get("price_incl_tax")))})
               by[f"دوم {b}"] = items
-              probe[b] = {"raw_columns": keys, "mapped": m, "rows_total": len(rows), "distinct_product_promo": len(items), "unsold_nulled": unsold,
+              from collections import Counter
+              qs = [f(r.get(m.get("qty"))) or 0 for r in rows if isinstance(r, dict)]
+              pa = [f(r.get(m.get("price_after"))) for r in rows if isinstance(r, dict)]
+              pnames = Counter(str(r.get(m.get("promotion_code")) or "") for r in rows if isinstance(r, dict))
+              pcount = Counter(str(r.get(m.get("product_code")) or "") for r in rows if isinstance(r, dict))
+              try: res = json.load(open("data/juleb_api/reporting_client_result.json", encoding="utf-8")).get("generate") or {}
+              except Exception: res = {}
+              probe[b] = {"request": {k: res.get(k) for k in ("status", "errors", "records", "filters", "last_percent", "signed_url_ok", "xlsx_http", "dropped_columns")},
+                          "rows_sold_gt0": sum(1 for q in qs if q > 0), "rows_qty0": sum(1 for q in qs if q <= 0),
+                          "rows_price_after_zero": sum(1 for x in pa if x == 0), "rows_price_after_null": sum(1 for x in pa if x is None),
+                          "products_with_multi_promo": sum(1 for c in pcount.values() if c > 1),
+                          "promo_names_top": pnames.most_common(25),
+                          "raw_columns": keys, "mapped": m, "rows_total": len(rows), "distinct_product_promo": len(items), "unsold_nulled": unsold,
                           "products_distinct": len({i["product_code"] for i in items}), "promos_distinct": len({i["promotion_code"] for i in items}),
                           "sample_masked": [{k: ("***" if re.search(r"cost|supplier|stock", norm(k)) else v) for k, v in r.items()} for r in rows[:3]],
                           "records_reported": raw.get("records") if "records" in raw else None, "from": raw.get("from"), "to": raw.get("to")}
