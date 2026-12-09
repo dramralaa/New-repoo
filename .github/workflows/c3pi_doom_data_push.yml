@@ -4,6 +4,7 @@
 # - 2-12 (v51): + كل كاش doom_trial_report/data_cache (الحالي كل ساعة، والأرشيفات يوميًا) + data/juleb_reports/doom_*.json + قوايم مرجعية.
 # - 2-12 (R-02): + data/health/* + data/delta/* + نشاط المنصات + فيرا (vera-repo live-store/main + ملفات vera_* من فرع النشر).
 # - 8-12 (v92): تارجت الصيادلة monthly_targets.json (من فرع النشر؛ ما فيهوش ديسمبر لأن ديسمبر تارجت فروع) + data/branch_targets.json (تارجت الفروع، موجود على فرع النشر بس) + juleb_reports/commission_list_changes.json (سجل تعديلات الليستة) + vera/pos_store_delta.json كل ساعة (آخر 3 أيام).
+# - 9-12 (v93، قرار المالك): التارجت مصدره الوحيد doom-data (data/monthly_targets.json و data/branch_targets.json و data/vera/monthly_targets.json) وبيتعدّل من لوحة Cloudflare؛ الـworkflow ده **ما بيكتبهمش تاني** (آخر نسخة اتدفعت 9-12 00:55 UTC كانت seed نهائي: دوم أشهر 2026-09..11، تارجت الفروع 2026-12 = 173/169/133/96 ألف، وفيرا). الـrsync بدون --delete فمش بيمسحهم.
 # - الإيقاع: كل 10 دقايق ملفات LIVE بس؛ كل ساعة (الدقيقة <10) + الرصيد والمبيعات الشهرية والمطابقات وملفات فيرا؛ يوميًا 03:0x UTC كل حاجة + **إعادة ضبط التاريخ** (commit يتيم واحد بـforce) عشان الريبو ما يكبرش.
 # - commit واحد مجمّع لكل دورة، وبس لو فيه تغيير. قراءة فقط من ريبونا؛ صفر طلبات لجوليب أو المنصات.
 # - يحتاج سر C3PI_DATA_TOKEN (Contents: Read & write على 3pi-company/doom-data). من غيره بيخرج بنجاح من غير ما يعمل حاجة.
@@ -62,7 +63,6 @@ jobs:
             /data/rest_store/vera_purchase_receipts.json
             /data/stock_balance.json
             /data/products.json
-            /data/monthly_targets.json
             /data/batch_expiry_doom.json
             /data/jahez_reconciliation_detail.json
             /data/hs_orders_recon.json
@@ -70,14 +70,12 @@ jobs:
             /data/vera_products.json
             /data/vera_jahez_reconciliation.json
             /data/vera_monthly_sales_2026.json
-            /doom_trial_report/data_cache/monthly_targets.json
             /doom_trial_report/data_cache/purchase_receipts.json
             /data/health/control_room.json
             /doom_trial_report/data_cache/*.json
             /doom_trial_report/wasfaty_items.json
             /data/juleb_reports/doom_*.json
             /data/juleb_reports/commission_list_changes.json
-            /doom_trial_report/data_cache/branch_targets.json
             /data/vat_item_ratios.json
             /data/doom_supplier_list.json
             /data/inventory_value_history.json
@@ -116,19 +114,6 @@ jobs:
           token: ${{ secrets.CROSS_REPO_TOKEN }}
           path: vr_store
           fetch-depth: 1
-      - name: Checkout vera-repo main (R-02)
-        if: steps.m.outputs.go == '1' && steps.m.outputs.mode != 'live'
-        continue-on-error: true
-        uses: actions/checkout@v4
-        with:
-          repository: dramralaa/vera-repo
-          ref: main
-          token: ${{ secrets.CROSS_REPO_TOKEN }}
-          path: vr_main
-          fetch-depth: 1
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /data/vera_monthly_targets.json
       - name: Build payload
         if: steps.m.outputs.go == '1'
         env:
@@ -161,7 +146,7 @@ jobs:
             cpf doom_trial_report/data_cache/purchase_receipts.json $O/cache/purchase_receipts.json
             cpf data/health/control_room.json $O/health/control_room.json
             # v51: كاش لوحة دوم (الشهر الحالي والملفات الصغيرة) كل ساعة
-            for f in src/doom_trial_report/data_cache/*.json; do b=$(basename $f); case "$b" in *_archive.json|live_request.json) ;; *) cp "$f" $O/cache/ && echo "  + cache/$b";; esac; done
+            for f in src/doom_trial_report/data_cache/*.json; do b=$(basename $f); case "$b" in *_archive.json|live_request.json|monthly_targets.json|branch_targets.json) ;; *) cp "$f" $O/cache/ && echo "  + cache/$b";; esac; done
             cp src/data/juleb_reports/doom_*.json $O/juleb_reports/ 2>/dev/null && echo "  + juleb_reports/doom_*" || true
             # R-02 (02-12): الصحة كلها + دلتا + نشاط المنصات + فيرا
             mkdir -p $O/delta && cp src/data/health/*.json $O/health/ 2>/dev/null && echo "  + health/*" || true
@@ -169,7 +154,6 @@ jobs:
             for f in delivery_platform_activity jahez_note_activity hs_price_gate; do cpf data/$f.json $O/$f.json; done
             # R-09 (02-12): مقارنة كتالوج المنصات لدوم + آخر مزامنة مخزون هنجر/جاهز
             # v92 (8-12): تارجت الفروع (على فرع النشر بس) + سجل تعديلات ليستة العمولة + دلتا فيرا كل ساعة
-            cpf doom_trial_report/data_cache/branch_targets.json $O/branch_targets.json
             cpf data/juleb_reports/commission_list_changes.json $O/juleb_reports/commission_list_changes.json
             python3 - src/data/rest_store/vera_pos_store.json "$O/vera/pos_store_delta.json" <<'PYD' || echo "⚠️ دلتا فيرا فشلت (مش بيوقف الدفع)"
           import json, sys, datetime
@@ -201,8 +185,6 @@ jobs:
             [ -f vr_store/data/vera_dash_pack.json ] && cp vr_store/data/vera_dash_pack.json $O/vera/dash_pack.json && echo "  + vera/dash_pack.json" || echo "  - ناقص: vera dash_pack"
             [ -f vr_store/data/vera_purchase_receipts.json ] && cp vr_store/data/vera_purchase_receipts.json $O/vera/purchase_receipts.json || true
             [ -f vr_store/data/vera_purchase_receipts.json ] || cpf data/rest_store/vera_purchase_receipts.json $O/vera/purchase_receipts.json
-            [ -f vr_main/data/vera_monthly_targets.json ] && cp vr_main/data/vera_monthly_targets.json $O/vera/monthly_targets.json && echo "  + vera/monthly_targets.json" || true
-            [ -f src/doom_trial_report/data_cache/monthly_targets.json ] && cpf doom_trial_report/data_cache/monthly_targets.json $O/monthly_targets.json || cpf data/monthly_targets.json $O/monthly_targets.json
           fi
           if [ "$MODE" = "daily" ]; then
             cp src/data/pos_sales/*.json $O/pos_sales/ 2>/dev/null || true
