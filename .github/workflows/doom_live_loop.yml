@@ -333,6 +333,17 @@ jobs:
                 doom_trial_report/data_cache/live_days.json=data/live/live_days.json \
                 doom_trial_report/data_cache/monthly_forecast.json=data/live/monthly_forecast.json || echo "⚠️ نسخ LIVE لـ main ما تمش"
             fi
+            # 9 ديسمبر 2026 (v99): دفع doom-data فور اكتمال دورة LIVE. قبل كده الدفع كان بيتطلق بمؤقّت (≥600ث من آخر دفع) مش بنهاية الدورة، والدورة ~570ث،
+            # فبعض الدورات كانت بتتخطّى الدفع (عمر الملف في doom-data لحد ~20 دقيقة). دلوقتي بنطلقه بعد push_files مباشرة (فاصل أدنى 300ث، نفس ملف الحالة بتاع الدفع المؤقّت فمفيش تكرار).
+            if [ -n "$VERA_PUSH_TOKEN" ]; then
+              NOWP=$(date +%s)
+              if [ $((NOWP - $(cat /tmp/last_push_dispatch_live 2>/dev/null || echo 0))) -ge 300 ]; then
+                echo "$NOWP" > /tmp/last_push_dispatch_live
+                CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -X POST -H "Authorization: token $VERA_PUSH_TOKEN" -H "Accept: application/vnd.github+json" \
+                  "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/c3pi_doom_data_push.yml/dispatches" -d '{"ref":"main","inputs":{"mode":"live"}}' 2>/dev/null || echo 000)
+                echo "📤 دفع doom-data فور الدورة (live): HTTP $CODE"
+              fi
+            fi
             # 8 ديسمبر 2026 (v90): ليستة العمولة الحية - كل دورتين (~18 دقيقة) نطلق workflow منفصل (طلب تقرير واحد، له قاطع وفاصل أدنى ومجموعة concurrency خاصة). فشل الإطلاق ما يوقفش الحلقة.
             if [ $((CYCLE % 2)) -eq 1 ] && [ -n "$VERA_PUSH_TOKEN" ]; then
               CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -X POST -H "Authorization: token $VERA_PUSH_TOKEN" -H "Accept: application/vnd.github+json" \
