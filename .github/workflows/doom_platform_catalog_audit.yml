@@ -2,8 +2,9 @@ name: 🔍 [DOOM] فحص كتالوج جاهز وهنجرستيشن (تلقائ�
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '23 */6 * * *'
+# ⏸ اختبار عزل هنجرستيشن 2026-12-09 (تجميد مؤقت، التراجع: git revert لهذا الـcommit): المجدول معلّق
+  #schedule:
+  #  - cron: '23 */6 * * *'
 
 jobs:
   audit:

@@ -1,8 +1,9 @@
 name: HS Auto Sync (token-triggered)
 
 on:
-  repository_dispatch:
-    types: [hs_token_captured]
+  workflow_dispatch:   # ⏸ اختبار عزل هنجرستيشن 2026-12-09 (تجميد مؤقت، التراجع: git revert لهذا الـcommit): المُطلِق repository_dispatch معلّق
+  #repository_dispatch:
+  #  types: [hs_token_captured]
 
 jobs:
   sync:

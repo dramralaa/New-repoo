@@ -2,10 +2,11 @@ name: 🛵 [HS] مطابقة طلبات هنجرستيشن مع جوليب (مر
 
 on:
   workflow_dispatch:
-  repository_dispatch:
-    types: [hs_orders_pushed]
-  schedule:
-    - cron: '23 6 * * *'
+# ⏸ اختبار عزل هنجرستيشن 2026-12-09 (تجميد مؤقت، التراجع: git revert لهذا الـcommit): المُطلِقات معلّقة
+  #repository_dispatch:
+  #  types: [hs_orders_pushed]
+  #schedule:
+  #  - cron: '23 6 * * *'
 
 concurrency:
   group: hs-orders-sync
