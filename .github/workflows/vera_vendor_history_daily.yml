@@ -7,12 +7,15 @@ name: "🏭 [VERA] تجديد يومي لتاريخ الموردين لكل صن
 # (4) 3 فشل متتالية = قاطع 6 ساعات (5) الملف الخام لا يُرفع للريبو (يُستخدم داخل التشغيلة فقط) ولا commit إلا لو تغيّر محتوى products.
 # الحالة: data/juleb_reports/vera_vendor_history_state.json على main. لإعادة تشغيل القاطع: امسح الحقل breaker_until (أو شغّل يدويًا مع force=1).
 # c3pi_doom_data_push ينسخ الملف إلى doom-data/data/vera/vendor_history_by_product.json.
+# ⛔ 9 ديسمبر 2026 (قرار المالك عبر v97): أُوقف التجديد اليومي لتاريخ موردي فيرا (لا حاجة لخدمة «أفضل مورد/أرخص سعر» لفيرا).
+# عُطّلت المُطلِقات (workflow_run وschedule)؛ يبقى workflow_dispatch فقط. الملف الحالي لا يُحذف. لإعادة التفعيل: أعد الكتلة المعلّقة أدناه.
+# on:
+#   workflow_run:
+#     workflows: ["📊 [JULEB] خدمة التقارير (check / run)"]
+#     types: [completed]
+#   schedule:
+#     - cron: '10 2 * * *'
 on:
-  workflow_run:
-    workflows: ["📊 [JULEB] خدمة التقارير (check / run)"]
-    types: [completed]
-  schedule:
-    - cron: '10 2 * * *'
   workflow_dispatch:
     inputs:
       force:
