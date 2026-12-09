@@ -147,8 +147,11 @@ jobs:
             cpf doom_trial_report/data_cache/purchase_receipts.json $O/cache/purchase_receipts.json
             cpf data/health/control_room.json $O/health/control_room.json
             # v51: كاش لوحة دوم (الشهر الحالي والملفات الصغيرة) كل ساعة
-            for f in src/doom_trial_report/data_cache/*.json; do b=$(basename $f); case "$b" in *_archive.json|live_request.json|monthly_targets.json|branch_targets.json) ;; *) cp "$f" $O/cache/ && echo "  + cache/$b";; esac; done
+            for f in src/doom_trial_report/data_cache/*.json; do b=$(basename $f); case "$b" in *_archive.json|live_request.json|monthly_targets.json|branch_targets.json|vendor_history_by_product.json|vera_vendor_history_by_product.json) ;; *) cp "$f" $O/cache/ && echo "  + cache/$b";; esac; done
             cp src/data/juleb_reports/doom_*.json $O/juleb_reports/ 2>/dev/null && echo "  + juleb_reports/doom_*" || true
+            # v95 (9-12): تاريخ الموردين لكل صنف بالمسارات اللي تتوقعها اللوحة (data/vendor_history_by_product.json، وفيرا في data/vera/ لما يتوفر مصدرها)
+            cpf doom_trial_report/data_cache/vendor_history_by_product.json $O/vendor_history_by_product.json
+            [ -f src/doom_trial_report/data_cache/vera_vendor_history_by_product.json ] && cpf doom_trial_report/data_cache/vera_vendor_history_by_product.json $O/vera/vendor_history_by_product.json || true
             # R-02 (02-12): الصحة كلها + دلتا + نشاط المنصات + فيرا
             mkdir -p $O/delta && cp src/data/health/*.json $O/health/ 2>/dev/null && echo "  + health/*" || true
             for f in offers.json status.json discover.json images_report.json delta_enrich.csv; do cpf data/delta/$f $O/delta/$f; done
