@@ -4,6 +4,7 @@
 # - 2-12 (v51): + كل كاش doom_trial_report/data_cache (الحالي كل ساعة، والأرشيفات يوميًا) + data/juleb_reports/doom_*.json + قوايم مرجعية.
 # - 2-12 (R-02): + data/health/* + data/delta/* + نشاط المنصات + فيرا (vera-repo live-store/main + ملفات vera_* من فرع النشر).
 # - 8-12 (v92): تارجت الصيادلة monthly_targets.json (من فرع النشر؛ ما فيهوش ديسمبر لأن ديسمبر تارجت فروع) + data/branch_targets.json (تارجت الفروع، موجود على فرع النشر بس) + juleb_reports/commission_list_changes.json (سجل تعديلات الليستة) + vera/pos_store_delta.json كل ساعة (آخر 3 أيام).
+# - 9-12 (v98): خطوة «فصل ملفات الصحة» بعد بناء الحمولة: health/{control_room,reconcile,watchdog,juleb_403_probe,treasure_metrics}.json و hs_orders_recon.json يفضلوا لدوم فقط بنفس المسارات، وفيرا تحت vera/health/ (و vera/hs_orders_recon.json). المصدر: src/c3pi_split_health.py.
 # - 9-12 (v93، قرار المالك): التارجت مصدره الوحيد doom-data (data/monthly_targets.json و data/branch_targets.json و data/vera/monthly_targets.json) وبيتعدّل من لوحة Cloudflare؛ الـworkflow ده **ما بيكتبهمش تاني** (آخر نسخة اتدفعت 9-12 00:55 UTC كانت seed نهائي: دوم أشهر 2026-09..11، تارجت الفروع 2026-12 = 173/169/133/96 ألف، وفيرا). الـrsync بدون --delete فمش بيمسحهم.
 # - الإيقاع: كل 10 دقايق ملفات LIVE بس؛ كل ساعة (الدقيقة <10) + الرصيد والمبيعات الشهرية والمطابقات وملفات فيرا؛ يوميًا 03:0x UTC كل حاجة + **إعادة ضبط التاريخ** (commit يتيم واحد بـforce) عشان الريبو ما يكبرش.
 # - commit واحد مجمّع لكل دورة، وبس لو فيه تغيير. قراءة فقط من ريبونا؛ صفر طلبات لجوليب أو المنصات.
@@ -54,6 +55,7 @@ jobs:
           fetch-depth: 1
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /c3pi_split_health.py
             /data/live/
             /data/pos_sales/
             /data/rest_store/batch_expiry_doom.json
@@ -328,6 +330,12 @@ jobs:
           # سلامة: ممنوع أي نمط سر
           if grep -rIlE "ghp_|github_pat_[A-Za-z0-9_]{20}|eyJ[A-Za-z0-9_-]{30}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30}|sb_secret_" out; then echo "::error::نمط سر - توقف"; exit 1; fi
           du -sh out
+      - name: فصل ملفات الصحة/المطابقة بين دوم وفيرا (v98، غير مُوقِف)
+        if: steps.m.outputs.go == '1' && steps.m.outputs.mode != 'live'
+        continue-on-error: true
+        run: |
+          # دوم: نفس المسار الحالي بدون فيرا. فيرا: vera/health/ (و vera/hs_orders_recon.json). أي فشل = بيتخطّى ولا يوقف الدفع.
+          if [ -f src/c3pi_split_health.py ]; then python3 src/c3pi_split_health.py out/data || echo "⚠️ الفصل فشل (الملفات تتدفع كما هي)"; else echo "- c3pi_split_health.py ناقص (تخطّي)"; fi
       - name: فحص صلاحية التوكن (من غير طباعته)
         if: steps.m.outputs.go == '1' && steps.m.outputs.mode != 'live'
         env:
