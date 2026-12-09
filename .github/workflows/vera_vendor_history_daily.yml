@@ -1,0 +1,154 @@
+name: "🏭 [VERA] تجديد يومي لتاريخ الموردين لكل صنف (طلب تقرير واحد/يوم)"
+
+# 9 ديسمبر 2026 (موافقة المالك، v95 جزء 2): ملف فيرا doom_trial_report/data_cache/vera_vendor_history_by_product.json يتجدد يوميًا.
+# طلب واحد فقط في اليوم لتقرير «Vendor Receipts Details - New» لفيرا (شركتا فيرا 1 و2، آخر 365 يومًا)، قراءة فقط.
+# يُطلَق بعد تشغيلة خدمة التقارير اليومية (00:23 UTC) عبر workflow_run + cron احتياطي 02:10 UTC (cron هذا الريبو غير منتظم). فاصل أدنى 20 ساعة بعد النجاح (وساعتان بعد الفشل) فلا يتكرر الطلب.
+# حماية: (1) نفس concurrency مع كل تقارير جوليب (لا دخولان معًا ولا تداخل مع تشغيلة دوم) (2) زر PLATFORM_PAUSE (3) توقف فوري عند 401/403/429 (قاطع 6 ساعات)
+# (4) 3 فشل متتالية = قاطع 6 ساعات (5) الملف الخام لا يُرفع للريبو (يُستخدم داخل التشغيلة فقط) ولا commit إلا لو تغيّر محتوى products.
+# الحالة: data/juleb_reports/vera_vendor_history_state.json على main. لإعادة تشغيل القاطع: امسح الحقل breaker_until (أو شغّل يدويًا مع force=1).
+# c3pi_doom_data_push ينسخ الملف إلى doom-data/data/vera/vendor_history_by_product.json.
+on:
+  workflow_run:
+    workflows: ["📊 [JULEB] خدمة التقارير (check / run)"]
+    types: [completed]
+  schedule:
+    - cron: '10 2 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "1 = تجاوز الفاصل الأدنى (20 ساعة) والقاطع"
+        default: '0'
+
+concurrency:
+  group: juleb-reporting-client
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PLATFORM_PAUSE: ${{ vars.PLATFORM_PAUSE }}
+      MIN_GAP_H: '20'
+      MAX_FAILS: '3'
+      BREAKER_HOURS: '6'
+      FORCE: ${{ inputs.force || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          ref: main
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests openpyxl pandas numpy
+      - name: Gate (pause / min gap / breaker)
+        id: gate
+        run: |
+          case ",$(echo "$PLATFORM_PAUSE" | tr 'A-Z;' 'a-z,')," in *,juleb,*|*,all,*) echo "⛔ زرار الإيقاف مفعّل"; echo "go=0" >> $GITHUB_OUTPUT; exit 0;; esac
+          python3 - <<'PY' >> $GITHUB_OUTPUT
+          import json, os, sys, time
+          p = "data/juleb_reports/vera_vendor_history_state.json"
+          try: st = json.load(open(p, encoding="utf-8"))
+          except Exception: st = {}
+          now = time.time()
+          force = os.environ.get("FORCE") == "1"
+          if not force and now < float(st.get("breaker_until") or 0):
+              print("⛔ القاطع مفعّل حتى", time.strftime("%H:%M UTC", time.gmtime(st["breaker_until"])), file=sys.stderr); print("go=0"); raise SystemExit
+          gap = float(os.environ["MIN_GAP_H"]) * 3600 if not int(st.get("fails") or 0) else 7200  # بعد فشل: إعادة محاولة بعد ساعتين (حتى 3 فشل ثم قاطع)
+          if not force and now - float(st.get("last_run_ts") or 0) < gap:
+              print("⏭️ أقل من الفاصل الأدنى من آخر سحب لفيرا (طلب واحد/يوم)", file=sys.stderr); print("go=0"); raise SystemExit
+          print("go=1")
+          PY
+      - name: Vera vendor receipts (single report request)
+        if: steps.gate.outputs.go == '1'
+        id: fetch
+        continue-on-error: true
+        env:
+          MODE: run
+          BRAND: vera
+          JULEB_ORIGIN: https://phvera.juleb.com
+          REPORT_ID: 6a997978c252d74ed72dad59
+          OUT_NAME: vera_vendor_receipts_details
+          DAYS: '365'
+          WAIT_S: '300'
+          FILTERS_JSON: '[["stock_picking.date_done",">=","{FROM}"],["stock_picking.date_done","<=","{TO}"],["stock_picking.company_id","in",[1,2]]]'
+          ADDITIONAL_JSON: '[]'
+          VERA_DB: ${{ secrets.VERA_DB }}
+          VERA_REPORT_USER: ${{ secrets.VERA_REPORT_USER }}
+          VERA_REPORT_PASS: ${{ secrets.VERA_REPORT_PASS }}
+          VERA_REPORT_USER2: ${{ secrets.VERA_REPORT_USER2 }}
+          VERA_REPORT_PASS2: ${{ secrets.VERA_REPORT_PASS2 }}
+        run: |
+          # الملف الخام ونتيجة العميل القديمة موجودان في الـcheckout: نمسحهما كي لا يُحسب فشل السحب نجاحًا
+          rm -f data/juleb_reports/vera_vendor_receipts_details.json data/juleb_api/reporting_client_result.json
+          python juleb_reporting_client.py
+      - name: Evaluate fetch (breaker state)
+        if: always() && steps.gate.outputs.go == '1'
+        id: eval
+        run: |
+          python3 - <<'PY' >> $GITHUB_OUTPUT
+          import json, os, time
+          st_p = "data/juleb_reports/vera_vendor_history_state.json"
+          raw_p = "data/juleb_reports/vera_vendor_receipts_details.json"
+          try: st = json.load(open(st_p, encoding="utf-8"))
+          except Exception: st = {}
+          try: res = json.load(open("data/juleb_api/reporting_client_result.json", encoding="utf-8"))
+          except Exception: res = {}
+          gen = res.get("generate") or {}
+          fresh = os.path.exists(raw_p) and os.path.getmtime(raw_p) > time.time() - 1500
+          ok = fresh and res.get("brand") == "vera" and gen.get("saved") and not gen.get("errors") and (gen.get("records") or 0) > 0
+          codes = [v for k, v in res.items() if k.startswith("login_http")] + [gen.get("status")]
+          hard = any(c in (401, 403, 429) for c in codes if isinstance(c, int))
+          now = time.time()
+          st["last_run_ts"] = now
+          if ok:
+              st["fails"] = 0; st["last_ok_ts"] = now; st["last_records"] = gen.get("records")
+          else:
+              st["fails"] = int(st.get("fails") or 0) + 1
+              if hard or st["fails"] >= int(os.environ["MAX_FAILS"]):
+                  st["breaker_until"] = now + float(os.environ["BREAKER_HOURS"]) * 3600
+              st["last_error"] = ("http " + str([c for c in codes if c])) if hard else (str(gen.get("errors") or gen.get("error") or "no fresh file"))[:200]
+          json.dump(st, open(st_p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+          print("ok=1" if ok else "ok=0")
+          PY
+      - name: Build vera vendor history
+        if: steps.eval.outputs.ok == '1'
+        run: python3 vendor_history_build.py
+      - name: Commit (vera file only if products changed) + state
+        if: always() && steps.gate.outputs.go == '1'
+        env:
+          TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+          OK: ${{ steps.eval.outputs.ok }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${TOKEN}@github.com/dramralaa/juleb-daily-report.git
+          D=doom_trial_report/data_cache; V=vera_vendor_history_by_product.json
+          mkdir -p /tmp/o && cp data/juleb_reports/vera_vendor_history_state.json /tmp/o/state.json
+          [ "$OK" = "1" ] && [ -f $D/$V ] && cp $D/$V /tmp/o/$V || true
+          for BR in main claude/assortment-webhook-discovery-a4mxc6; do
+            for i in 1 2 3 4; do
+              { timeout 120 git fetch -q origin "$BR" && git reset -q --hard FETCH_HEAD; } || { sleep $((i * 4)); continue; }
+              if [ "$BR" = "main" ]; then cp /tmp/o/state.json data/juleb_reports/vera_vendor_history_state.json; git add data/juleb_reports/vera_vendor_history_state.json; fi
+              if [ -f /tmp/o/$V ]; then
+                python3 - <<'PY'
+          import json, os, shutil, subprocess
+          p = "doom_trial_report/data_cache/vera_vendor_history_by_product.json"
+          new = json.load(open("/tmp/o/vera_vendor_history_by_product.json", encoding="utf-8"))
+          old = subprocess.run(["git", "show", "HEAD:" + p], capture_output=True, text=True)
+          try: same = json.loads(old.stdout).get("products") == new.get("products")
+          except Exception: same = False
+          if not same:
+              shutil.copy("/tmp/o/vera_vendor_history_by_product.json", p)
+              subprocess.run(["git", "add", p])
+          PY
+              fi
+              git diff --cached --quiet && break
+              git commit -q -m "🏭 تاريخ الموردين لفيرا (تجديد يومي) [vercel skip] [skip ci]"
+              timeout 60 git push -q origin HEAD:"$BR" && break
+              sleep $((i * 3))
+            done
+          done

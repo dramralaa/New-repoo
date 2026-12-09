@@ -2,7 +2,7 @@ name: "🏭 [DOOM] بناء تاريخ الموردين لكل صنف (من ال
 
 # 9 ديسمبر 2026 (v95): يبني doom_trial_report/data_cache/vendor_history_by_product.json (آخر سعر لكل مورد لكل صنف، المفتاح product_id)
 # من أسطر الاستلام المخزنة (data/juleb_reports/vendor_receipts_*.json). صفر طلبات لجوليب أو المنصات.
-# c3pi_doom_data_push يدفعه إلى doom-data/data/vendor_history_by_product.json (وفيرا إلى data/vera/ لما يتوفر ملف استلامات فيرا التفصيلي).
+# c3pi_doom_data_push يدفعه إلى doom-data/data/vendor_history_by_product.json. فيرا: صار له workflow مستقل يومي (vera_vendor_history_daily.yml) ولا يُبنى/يُرفع هنا.
 # يعمل بعد كل تشغيلة ناجحة لخدمة التقارير (تجلب الاستلامات يوميًا 00:23 UTC) + cron احتياطي يومي + يدوي.
 on:
   workflow_run:
@@ -39,7 +39,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           D=doom_trial_report/data_cache
-          mkdir -p /tmp/vh && cp $D/vendor_history_by_product.json /tmp/vh/ && { [ -f $D/vera_vendor_history_by_product.json ] && cp $D/vera_vendor_history_by_product.json /tmp/vh/ || true; }
+          mkdir -p /tmp/vh && cp $D/vendor_history_by_product.json /tmp/vh/   # ملف فيرا يتجدد في vera_vendor_history_daily.yml (لا يُلمس هنا حتى لا يُستبدل بنسخة قديمة)
           for B in claude/assortment-webhook-discovery-a4mxc6 main; do
             for i in 1 2 3 4; do
               { timeout 120 git fetch -q origin "$B" && git reset -q --hard FETCH_HEAD; } || { sleep $((i * 5)); continue; }
@@ -49,7 +49,7 @@ jobs:
           import json, subprocess, glob, os
           D = "doom_trial_report/data_cache/"
           changed = False
-          for f in ("vendor_history_by_product.json", "vera_vendor_history_by_product.json"):
+          for f in ("vendor_history_by_product.json",):
               p = D + f
               if not os.path.exists(p):
                   continue
@@ -65,7 +65,7 @@ jobs:
           raise SystemExit(0 if not changed else 1)
           PY
               if [ $? -eq 0 ]; then break; fi
-              git add $D/vendor_history_by_product.json $D/vera_vendor_history_by_product.json 2>/dev/null || git add $D/vendor_history_by_product.json
+              git add $D/vendor_history_by_product.json
               git commit -q -m "🏭 تاريخ الموردين لكل صنف [vercel skip] [skip ci]"
               timeout 60 git push -q origin HEAD:"$B" && break
               sleep $((i * 3))
