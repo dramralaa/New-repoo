@@ -204,6 +204,18 @@ jobs:
           }
           _stock_followup_inner() {
             pull_dispatch
+            # 📅 10 ديسمبر 2026 (تعليمات حجاج: Full Bulk مرة كل يوم الصبح): ضمان دورة منصات واحدة على الأقل في نافذة 06:00-10:00 الرياض حتى لو الرصيد ماتغيّرش
+            # (الدورة العادية بتتلغي لو هاش الرصيد ثابت). الدورة نفسها هي اللي بتقرر مين عليه Full (hungerstation_stock_sync / vera_hungerstation_stock_sync، بتدريج الفروع، مرة في اليوم).
+            # force=1 = يتخطّى الحد الأدنى بين دورتين بس (مفيش طلبات زيادة: Full مرة واحدة لكل فرع في اليوم).
+            local FH FD
+            FH=$((10#$(TZ=Asia/Riyadh date +%H))); FD=$(TZ=Asia/Riyadh date +%F)
+            if [ $FH -ge 6 ] && [ $FH -lt 10 ] && [ "$(_stk_get fullday)" != "$FD" ]; then
+              local FC FN; FN=$(date +%s)
+              FC=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -X POST -H "Authorization: token $VERA_PUSH_TOKEN" -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/platform_cycle.yml/dispatches" -d '{"ref":"main","inputs":{"force":"1"}}' 2>/dev/null || echo 000)
+              echo "📅 دورة الـFull Bulk الصباحية (06-10 رياض): HTTP $FC"
+              if [ "$FC" = "204" ]; then _stk_set fullday "$FD"; _stk_set dispatch "$FN"; fi
+            fi
             timeout 30 git fetch -q origin main 2>/dev/null || return 0
             local GEN
             GEN=$(git show origin/main:data/stock_balance.json 2>/dev/null | python3 -c "import sys,json;print(json.load(sys.stdin).get('generated_at',''))" 2>/dev/null) || GEN=""
@@ -217,11 +229,11 @@ jobs:
             # 23 نوفمبر لكل الفروع): كل 30 دقيقة (دورتين/ساعة) من 13:00 لـ 03:00 رياض، وكل 60 دقيقة من 03:00 لـ 13:00 = 38 دورة. حد هنجر 30-60 دقيقة.
             # أيام 27 و28 و29 من كل شهر (ضغط مبيعات): المعدل القديم (30 دقيقة بعد 13:00، و120 دقيقة قبلها).
             local HRN MINGAP DOM; HRN=$((10#$(TZ=Asia/Riyadh date +%H))); DOM=$((10#$(TZ=Asia/Riyadh date +%d)))
-            if [ $DOM -ge 27 ] && [ $DOM -le 29 ]; then
-              if [ $HRN -ge 13 ]; then MINGAP=1800; else MINGAP=7200; fi
-            else
-              if [ $HRN -ge 13 ] || [ $HRN -lt 3 ]; then MINGAP=1800; else MINGAP=3600; fi
-            fi
+            # ⏱️ 10 ديسمبر 2026 (تعليمات أحمد حجاج - هنجرستيشن 8 ديسمبر، وأمر المالك): «أي تغيير في السعر أو الكمية يوصل كل 20 دقيقة» → الحد الأدنى بين دورتين 20 دقيقة طول اليوم
+            # (كان 30/60/120 حسب الساعة واليوم). جاهز مايتأثرش: platform_cycle.sh بيحط له بوابة منفصلة (cycle_gate.py jahez) بنفس وتيرته المعتمدة قبل كده.
+            # ⚠️ الدورة بتبدأ بس لما ملف رصيد جديد يوصل (stock_balance.json) - سحب جوليب لسه كل 30 دقيقة (دوم) و60 (فيرا) لحد ما صاحب المشروع يوافق على زيادته
+            # (PLATFORM_LOAD_RULES.md: أي زيادة تكرار على جوليب محتاجة موافقة صريحة)، فالوصول الفعلي = أسرع من ملف الرصيد التالي بمدة ≤ 20 دقيقة.
+            MINGAP=1200
             [ $((NOWTS - $(_stk_get dispatch | grep -E '^[0-9]+$' || echo 0))) -ge $MINGAP ] || return 0
             # ✂️ إلغاء الدورة لو مفيش أي تغيير فعلي في الأرصدة (ولا في قرارات الاستبعاد/OTC) عن آخر دورة اتشغّلت: الدورة دي مش هتضيف حاجة.
             local CUR_HASH
