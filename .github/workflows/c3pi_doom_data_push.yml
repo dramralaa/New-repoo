@@ -56,6 +56,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /c3pi_split_health.py
+            /data/hs_campaigns/
             /data/live/
             /data/pos_sales/
             /data/rest_store/batch_expiry_doom.json
@@ -154,6 +155,8 @@ jobs:
             # v95 (9-12): تاريخ الموردين لكل صنف بالمسارات اللي تتوقعها اللوحة (data/vendor_history_by_product.json، وفيرا في data/vera/ لما يتوفر مصدرها)
             cpf doom_trial_report/data_cache/vendor_history_by_product.json $O/vendor_history_by_product.json
             [ -f src/doom_trial_report/data_cache/vera_vendor_history_by_product.json ] && cpf doom_trial_report/data_cache/vera_vendor_history_by_product.json $O/vera/vendor_history_by_product.json || true
+            # 14-12: سجل حملات عروض هنجر (يكتبه HS_Deals على main؛ بيوصل فرع النشر بدورة الدمج) → doom-data/data/hs_campaigns/ لرصد الأداء
+            mkdir -p $O/hs_campaigns && cp src/data/hs_campaigns/*.json $O/hs_campaigns/ 2>/dev/null && echo "  + hs_campaigns/*" || true
             # R-02 (02-12): الصحة كلها + دلتا + نشاط المنصات + فيرا
             mkdir -p $O/delta && cp src/data/health/*.json $O/health/ 2>/dev/null && echo "  + health/*" || true
             for f in offers.json status.json discover.json images_report.json delta_enrich.csv; do cpf data/delta/$f $O/delta/$f; done
@@ -369,7 +372,7 @@ jobs:
             echo "::error::الدفع لـdoom-data اترفض (غالبًا C3PI_DATA_TOKEN ماعندوش Contents: write على 3pi-company/doom-data)"; exit 1
           else
             git clone -q --depth 1 --filter=blob:none --sparse "$URL" dst
-            cd dst && git sparse-checkout set --no-cone /data/live/ /data/vera/ /data/pos_sales/ /data/cache/ /data/health/ /data/juleb_reports/ /data/delta/ /data/*.json
+            cd dst && git sparse-checkout set --no-cone /data/live/ /data/vera/ /data/pos_sales/ /data/cache/ /data/health/ /data/juleb_reports/ /data/delta/ /data/hs_campaigns/ /data/*.json
             rsync -a ../out/ ./
             git add -A
             if git diff --cached --quiet; then echo "ℹ️ مفيش تغيير"; exit 0; fi
