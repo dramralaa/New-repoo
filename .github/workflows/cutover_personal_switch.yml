@@ -1,0 +1,96 @@
+# 🔀 مفتاح القطع لنسخة الحساب الشخصي (16 ديسمبر 2026)
+# الغرض: يوم القطع للمكتب (3pi) نوقف ورك فلوز الحساب الشخصي على دفعات، ونقدر نرجّعها بضغطة لو حصل أي خلل.
+# - يدوي بس. الوضع الافتراضي plan = عرض الحالة من غير أي تغيير.
+# - apply = إيقاف (disable) ورك فلوز المجموعة + إلغاء أي تشغيلة شغالة أو مستنية منها.
+# - rollback = إعادة تفعيل (enable) نفس المجموعة. الإيقاف هنا قابل للرجوع بالكامل، مفيش حذف لأي ملف.
+# - apply و rollback محتاجين كتابة كلمة التأكيد CUTOVER في خانة confirm، والقرار للمالك بس.
+# المجموعات في cutover/groups.csv (مبنية من قايمة الإيقاف عند المكتب STOP_LIST_cutover_2026-12-15 + 10 ورك فلوز جاهز اتعملت 15 ديسمبر):
+#   writers  = كل اللي بيكتب على هنجرستيشن/جاهز + الحلقات والمراقب اللي بيعيد تشغيلها (أول دفعة يوم القطع)
+#   telegram = التنبيهات (بعد ما بوت المكتب يشتغل)
+#   reads    = قراءة جوليب والتقارير والصيانة (بعد 3 أيام مراقبة)
+#   feed3pi  = دفع البيانات لـdoom-data ومرآة المكتب (آخر حاجة، بعد ما المكتب يأكد إنه مستغني عنها)
+name: 🔀 [CUTOVER] مفتاح قطع/رجوع نسخة الحساب الشخصي (يدوي)
+
+on:
+  workflow_dispatch:
+    inputs:
+      group:
+        description: 'المجموعة: writers / telegram / reads / feed3pi'
+        required: true
+        default: 'writers'
+      mode:
+        description: 'plan (عرض بس) / apply (إيقاف) / rollback (رجوع)'
+        required: true
+        default: 'plan'
+      confirm:
+        description: 'اكتب CUTOVER لتنفيذ apply أو rollback'
+        required: false
+        default: ''
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: cutover-personal-switch
+  cancel-in-progress: false
+
+jobs:
+  switch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: cutover
+      - name: تنفيذ
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          GROUP: ${{ inputs.group }}
+          MODE: ${{ inputs.mode }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          python3 - <<'PY'
+          import csv, json, os, sys, urllib.request
+          repo, group, mode = os.environ['REPO'], os.environ['GROUP'].strip(), os.environ['MODE'].strip()
+          tok = os.environ['GH_TOKEN']
+          if mode not in ('plan', 'apply', 'rollback'): sys.exit('mode لازم يكون plan أو apply أو rollback')
+          if mode != 'plan' and os.environ.get('CONFIRM', '').strip() != 'CUTOVER':
+              sys.exit('⛔ apply/rollback محتاجين confirm = CUTOVER')
+          files = [r['workflow_file'] for r in csv.DictReader(open('cutover/groups.csv', encoding='utf-8')) if r['group'] == group]
+          if not files: sys.exit(f'مجموعة مش معروفة: {group}')
+          def api(method, path, data=None):
+              req = urllib.request.Request(f'https://api.github.com/repos/{repo}{path}', method=method,
+                  data=None if data is None else json.dumps(data).encode(),
+                  headers={'Authorization': f'Bearer {tok}', 'Accept': 'application/vnd.github+json'})
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      b = r.read(); return r.status, (json.loads(b) if b else {})
+              except urllib.error.HTTPError as e:
+                  return e.code, {}
+          out = [f'## {mode} — {group} ({len(files)} workflow)', '', '| الملف | قبل | بعد | تشغيلات اتلغت |', '|---|---|---|---|']
+          bad = 0
+          for f in files:
+              s, w = api('GET', f'/actions/workflows/{f}')
+              if s != 200:
+                  out.append(f'| {f} | مش موجود ({s}) | - | - |'); continue
+              before, after, cancelled = w.get('state'), w.get('state'), 0
+              if mode == 'apply':
+                  if before == 'active':
+                      s, _ = api('PUT', f'/actions/workflows/{f}/disable'); after = 'disabled_manually' if s == 204 else f'فشل {s}'
+                      bad += s != 204
+                  for st in ('in_progress', 'queued', 'waiting'):
+                      s, r = api('GET', f'/actions/workflows/{f}/runs?status={st}&per_page=50')
+                      for run in (r.get('workflow_runs') or []):
+                          cs, _ = api('POST', f"/actions/runs/{run['id']}/cancel"); cancelled += cs == 202
+              elif mode == 'rollback':
+                  if before != 'active':
+                      s, _ = api('PUT', f'/actions/workflows/{f}/enable'); after = 'active' if s == 204 else f'فشل {s}'
+                      bad += s != 204
+              out.append(f'| {f} | {before} | {after} | {cancelled} |')
+          txt = '\n'.join(out)
+          print(txt)
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8').write(txt + '\n')
+          sys.exit(1 if bad else 0)
+          PY
