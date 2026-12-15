@@ -35,6 +35,10 @@ on:
         description: '1 = re-check barcodes previously reported as already in store'
         required: false
         default: '0'
+      allow_legacy_write:
+        description: 'EXCEPTIONAL one-off only, owner-approved each time: 1 = bypass the out-of-cycle legacy write guard (HS_ALLOW_LEGACY_WRITE)'
+        required: false
+        default: '0'
 
 jobs:
   create:
@@ -85,6 +89,7 @@ jobs:
           HS_INCLUDE_MEDICINE: ${{ github.event.inputs.include_medicine }}
           SKIP_MEDICINE: ${{ github.event.inputs.skip_medicine }}
           RECHECK_EXISTING: ${{ github.event.inputs.recheck_existing }}
+          HS_ALLOW_LEGACY_WRITE: ${{ github.event.inputs.allow_legacy_write }}
           HS_PORTAL_USER: ${{ secrets.HS_PORTAL_USER }}
           HS_PORTAL_PASS: ${{ secrets.HS_PORTAL_PASS }}
           VERA_HS_PORTAL_USER: ${{ secrets.VERA_HS_PORTAL_USER }}
