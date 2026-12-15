@@ -18,6 +18,9 @@ on:
       discount_id:
         description: "للمسح (اختياري - فاضي = يمسح خصومات التجربة TEST)"
         default: ""
+      start_delay_hours:
+        description: "تأخير بداية الخصم (ساعات) - للاختبار المجدول (0 = يبدأ فورًا)"
+        default: "0"
 
 concurrency:
   group: doom-jahez-discount-test
@@ -48,6 +51,7 @@ jobs:
           DEAL_HOURS: ${{ inputs.hours }}
           DISCOUNT_ID: ${{ inputs.discount_id }}
           MAX_QTY: ${{ inputs.max_qty }}
+          START_DELAY_HOURS: ${{ inputs.start_delay_hours }}
         run: python silent_run.py doom_jahez_discount_test.py
       - name: Commit result
         if: always()
