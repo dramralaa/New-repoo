@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-      - run: pip install pytz requests
+      - run: pip install pytz requests cryptography
       - name: استرجاع كاش كتالوج جاهز (قراءة كاملة كل 3 ساعات بدل كل دورة - 23 نوفمبر 2026)
         uses: actions/cache/restore@v4
         with:
@@ -73,6 +73,14 @@ jobs:
           VERA_JAHEZ_WRITE_ENABLED: ${{ secrets.VERA_JAHEZ_WRITE_ENABLED }}
           TELEGRAM_TOKEN_DOOM: ${{ secrets.TELEGRAM_TOKEN_DOOM }}
           TELEGRAM_CHAT_ID_DOOM: ${{ secrets.TELEGRAM_CHAT_ID_DOOM }}
+          # 🛠️ 16 ديسمبر 2026: hungerstation_create_missing_one_chunk.py (جوه دورة المنصات) محتاج جلسة
+          # بوابة شركاء هنجرستيشن (hs_portal_session.py) عشان ياخد HS_TOKEN - كانت ناقصة فكان بيفشل
+          # كل تشغيلة (23 فشلة متتالية) بـ"HS_TOKEN مش موجود ودخول البوابة بالجهاز الموثوق فشل".
+          HS_PORTAL_USER: ${{ secrets.HS_PORTAL_USER }}
+          HS_PORTAL_PASS: ${{ secrets.HS_PORTAL_PASS }}
+          VERA_HS_PORTAL_USER: ${{ secrets.VERA_HS_PORTAL_USER }}
+          VERA_HS_PORTAL_PASS: ${{ secrets.VERA_HS_PORTAL_PASS }}
+          HS_ACCOUNT: DOOM
         run: bash scripts/platform_cycle.sh
       - name: حفظ كاش كتالوج جاهز
         if: always()
