@@ -47,13 +47,4 @@ jobs:
           [ "${{ inputs.vendor_id }}" != "186329" ] && F="${F}_${{ inputs.vendor_id }}"
           F="${F}.json"
           echo "=== $F ==="
-          python -c "
-import json
-d = json.load(open('$F', encoding='utf-8'))
-print('target_count:', d.get('target_count'))
-print('processed:', len(d.get('processed_barcodes') or []))
-print('created_count:', d.get('created_count'))
-print('skipped_count:', d.get('skipped_count'))
-print('real_failures:', d.get('real_failures'))
-print('created sample:', (d.get('created') or [])[:5])
-"
+          jq '{target_count, processed: (.processed_barcodes | length), created_count, skipped_count, real_failures, created_sample: (.created[0:5])}' "$F"
