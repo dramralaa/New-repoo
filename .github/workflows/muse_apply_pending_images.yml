@@ -21,6 +21,7 @@ jobs:
         env:
           LOG_GH_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
           GITHUB_IMAGES_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+          SILENT_VERBOSE: "1"
         run: python silent_run.py muse_apply_pending_images.py
       - name: Commit result + updated catalog, clear pending folder
         if: always()
@@ -28,14 +29,16 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
-          mkdir -p /tmp/out
+          mkdir -p /tmp/out /tmp/out_pending
           cp data/muse_pending_images_upload_result.json /tmp/out/ 2>/dev/null || true
           cp data/master_catalog.json /tmp/out/ 2>/dev/null || true
+          cp -r data/muse_pending_images/. /tmp/out_pending/ 2>/dev/null || true
           for i in 1 2 3 4 5; do
             timeout 60 git fetch origin main && git reset -q --hard origin/main
             cp /tmp/out/muse_pending_images_upload_result.json data/muse_pending_images_upload_result.json 2>/dev/null || true
             cp /tmp/out/master_catalog.json data/master_catalog.json 2>/dev/null || true
-            git rm -rq data/muse_pending_images/ 2>/dev/null || true
+            rm -rf data/muse_pending_images && mkdir -p data/muse_pending_images
+            cp -r /tmp/out_pending/. data/muse_pending_images/ 2>/dev/null || true
             git add -A data/muse_pending_images_upload_result.json data/master_catalog.json data/muse_pending_images/ 2>/dev/null || true
             if git diff --cached --quiet; then exit 0; fi
             git commit -q -m "🖼️ رفع صور Muse المعلّقة + تحديث الماستر [vercel skip]"
