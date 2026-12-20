@@ -1,0 +1,43 @@
+name: 🔎 [مرة واحدة] تشخيص عروض HS الخام (AUTO-)
+
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: hs-promo-ops
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests cryptography
+      - name: Run
+        env:
+          LOG_GH_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+          HS_PORTAL_USER: ${{ secrets.HS_PORTAL_USER }}
+          HS_PORTAL_PASS: ${{ secrets.HS_PORTAL_PASS }}
+        run: python silent_run.py hs_debug_promos_raw.py
+      - name: Commit result
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/s && cp data/hs_debug_promos_raw_result.json /tmp/s/ 2>/dev/null || exit 0
+          for i in 1 2 3 4 5; do
+            timeout 60 git fetch origin main && git reset -q --hard origin/main
+            cp /tmp/s/* data/ && git add data/hs_debug_promos_raw_result.json
+            git diff --cached --quiet && exit 0
+            git commit -q -m "🔎 تشخيص عروض خام [vercel skip]"
+            timeout 60 git push origin HEAD:main && exit 0
+            sleep $((i * 3))
+          done
+          exit 1
