@@ -25,6 +25,7 @@ jobs:
           LOG_GH_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
           HS_PORTAL_USER: ${{ secrets.HS_PORTAL_USER }}
           HS_PORTAL_PASS: ${{ secrets.HS_PORTAL_PASS }}
+          HS_SESSION_TOKEN: ${{ secrets.HS_SESSION_TOKEN }}
         run: python silent_run.py hs_introspect_promos_req.py
       - name: Commit result
         if: always()

@@ -31,6 +31,7 @@ jobs:
           MODE: apply_offer
           HS_PORTAL_USER: ${{ secrets.HS_PORTAL_USER }}
           HS_PORTAL_PASS: ${{ secrets.HS_PORTAL_PASS }}
+          HS_SESSION_TOKEN: ${{ secrets.HS_SESSION_TOKEN }}
         run: python silent_run.py hs_doom_milk_diaper_offer_2026-12-20.py
       - name: Commit result
         if: always()
