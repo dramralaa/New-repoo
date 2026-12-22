@@ -1,0 +1,53 @@
+name: 🚀 [DOOM] نشر الداشبورد يدويًا
+
+# 22 ديسمبر 2026: النشر التلقائي لمشروع juleb-dashboard متوقف (docs/vercel.json → deploymentEnabled=false)
+# عشان كان بيستهلك حد Vercel اليومي (100 نشر) على حساب شيفتي.
+# الزر ده بيعمل commit واحد يفتح النشر فـVercel ينشر، وبعده commit يقفله تاني.
+# صاحب الـcommit = اللي داس الزر، لأن Vercel بيوقف (BLOCKED) الـcommits اللي باسم بوت غير معروف.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: doom-dashboard-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          ref: main
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+      - name: Publish then lock again
+        env:
+          ACTOR: ${{ github.actor }}
+          ACTOR_ID: ${{ github.actor_id }}
+        run: |
+          git config user.name "$ACTOR"
+          git config user.email "${ACTOR_ID}+${ACTOR}@users.noreply.github.com"
+          push_state() {  # $1 = true|false ، $2 = رسالة
+            for i in 1 2 3 4 5 6; do
+              timeout 60 git fetch -q origin main && git reset -q --hard origin/main
+              V="$1" python3 - <<'PY'
+          import json, os
+          p = "docs/vercel.json"
+          d = json.load(open(p))
+          d["git"]["deploymentEnabled"] = {"main": True} if os.environ["V"] == "true" else False
+          open(p, "w").write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+          PY
+              git add docs/vercel.json
+              git diff --cached --quiet && return 0
+              git commit -q -m "$2"
+              timeout 60 git push -q origin HEAD:main && return 0
+              sleep $((i * 3))
+            done
+            return 1
+          }
+          # القفل يتنفّذ حتى لو حصل فشل في النص
+          trap 'push_state false "قفل النشر التلقائي للداشبورد [vercel skip]" || echo "::error::النشر التلقائي فضل مفتوح - شغّل الزر تاني"' EXIT
+          push_state true "نشر الداشبورد يدويًا"
+          echo "✅ طلب النشر اتبعت: $(git rev-parse --short HEAD)"
+          sleep 20
