@@ -30,7 +30,7 @@ jobs:
         with:
           repository: dramralaa/juleb-daily-report
           token: ${{ secrets.CROSS_REPO_TOKEN }}
-          fetch-depth: 0
+          fetch-depth: 1  # أسرع (كان بياخد دقيقتين)، ونفس نمط doom_jahez_verify_new
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
