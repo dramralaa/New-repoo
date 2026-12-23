@@ -1,0 +1,28 @@
+name: 🔎 [HS] نتيجة طلب كتالوج (يدوي، قراءة فقط)
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        required: true
+      vendor_id:
+        default: "174067"
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+      - run: pip install requests pytz
+      - name: Probe
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          VENDOR_ID: ${{ inputs.vendor_id }}
+          VERA_HUNGERSTATION_CLIENT_ID: ${{ secrets.VERA_HUNGERSTATION_CLIENT_ID }}
+          VERA_HUNGERSTATION_CLIENT_SECRET: ${{ secrets.VERA_HUNGERSTATION_CLIENT_SECRET }}
+        run: python hs_job_status_probe.py
