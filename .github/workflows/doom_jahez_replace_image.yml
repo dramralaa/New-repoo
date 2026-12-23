@@ -10,6 +10,10 @@ on:
         description: 'doom أو vera'
         required: false
         default: 'doom'
+      image_url:
+        description: 'اختياري: رابط صورة هنجر لصنف واحد'
+        required: false
+        default: ''
 
 jobs:
   replace:
@@ -34,4 +38,5 @@ jobs:
           GH_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
           CODES: ${{ inputs.codes }}
           STORE: ${{ inputs.store }}
+          IMAGE_URL: ${{ inputs.image_url }}
         run: python3 doom_jahez_replace_image.py
