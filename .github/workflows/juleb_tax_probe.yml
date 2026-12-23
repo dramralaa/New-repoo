@@ -10,6 +10,11 @@ on:
       script:
         description: 'سكربت الفحص'
         default: 'juleb_tax_probe.py'
+      tax_mode:
+        description: 'read / write (أصناف موافق عليها بس)'
+        default: 'read'
+      tax_ids:
+        default: ''
 
 jobs:
   probe:
@@ -29,4 +34,6 @@ jobs:
         env:
           JULEB_API_KEY: ${{ secrets.JULEB_API_KEY_DOOM }}
           JULEB_API_BASE: https://medova.juleb.com/api/v1
+          TAX_MODE: ${{ github.event.inputs.tax_mode }}
+          TAX_IDS: ${{ github.event.inputs.tax_ids }}
         run: python ${{ github.event.inputs.script }}
