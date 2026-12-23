@@ -43,7 +43,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
-          mkdir -p /tmp/keep && cp data/delta/images_report.json data/delta/delta_enrich.csv /tmp/keep/ 2>/dev/null || true
+          mkdir -p /tmp/keep && cp data/delta/images_report.json data/delta/delta_enrich.csv data/delta/delta_details.json /tmp/keep/ 2>/dev/null || true
           for i in 1 2 3 4 5; do
             timeout 60 git fetch origin main && git reset -q --hard origin/main
             mkdir -p data/delta && cp /tmp/keep/* data/delta/ 2>/dev/null || true
