@@ -2,6 +2,11 @@ name: 🔍 [VERA] فحص كتالوج جاهز وهنجرستيشن (يدوي، 
 
 on:
   workflow_dispatch:
+    inputs:
+      hs_live:
+        description: '1 = قراءة حية من هنجر (مش النسخة المحفوظة 24 ساعة)'
+        required: false
+        default: ''
 
 jobs:
   audit:
@@ -21,12 +26,14 @@ jobs:
       - run: pip install requests pytz
       - name: Run audit
         env:
+          HS_LIVE: ${{ inputs.hs_live }}
           VERA_JAHEZ_TOKEN: ${{ secrets.VERA_JAHEZ_TOKEN }}
           VERA_JAHEZ_STORE_ID: ${{ secrets.VERA_JAHEZ_STORE_ID }}
           VERA_HUNGERSTATION_CLIENT_ID: ${{ secrets.VERA_HUNGERSTATION_CLIENT_ID }}
           VERA_HUNGERSTATION_CLIENT_SECRET: ${{ secrets.VERA_HUNGERSTATION_CLIENT_SECRET }}
         run: |
-          python vera_platform_catalog_audit.py
+          # القراءة الحية مرة واحدة بس، والتشغيلة التانية بتستخدم نفس النسخة
+          HS_FORCE_CATALOG_READ="$HS_LIVE" python vera_platform_catalog_audit.py
           python vera_name_link.py
           python vera_platform_catalog_audit.py
       - name: Commit and push result
