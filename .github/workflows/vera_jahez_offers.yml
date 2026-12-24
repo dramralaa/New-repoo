@@ -13,6 +13,12 @@ on:
         default: ''
       req_cap:
         default: '900'
+      offer_set:
+        description: 'لاحقة ملف الخطة (فاضي = 2026-11-30)'
+        default: ''
+      gap:
+        description: 'ثواني بين الطلبات'
+        default: '2'
 
 concurrency:
   group: vera-jahez-offers
@@ -37,6 +43,8 @@ jobs:
           MODE: ${{ inputs.mode }}
           CONFIRM: ${{ inputs.confirm }}
           REQ_CAP: ${{ inputs.req_cap }}
+          OFFER_SET: ${{ inputs.offer_set }}
+          GAP: ${{ inputs.gap }}
           VERA_JAHEZ_TOKEN: ${{ secrets.VERA_JAHEZ_TOKEN }}
           VERA_JAHEZ_STORE_ID: ${{ secrets.VERA_JAHEZ_STORE_ID }}
         run: |
@@ -50,7 +58,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
           mkdir -p /tmp/s
-          cp data/vera_jahez_offers_done.json data/vera_jahez_offers_result.json /tmp/s/ 2>/dev/null
+          cp data/vera_jahez_offers_done*.json data/vera_jahez_offers_result*.json /tmp/s/ 2>/dev/null
           ls /tmp/s | grep -q . || exit 0
           for i in 1 2 3 4 5; do
             timeout 60 git fetch origin main && git reset -q --hard origin/main
