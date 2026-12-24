@@ -17,6 +17,12 @@ on:
       orphan:
         description: '1 = إنشاء الأصناف اليتيمة بالـsku القديم + تسجيل الربط'
         default: ''
+      gap_file:
+        description: 'ملف القايمة (فاضي = فحص الفجوة الأسبوعي)'
+        default: ''
+      single_request:
+        description: '1 = طلب كتابة واحد بالظبط للفرع (تعليمات حجاج)'
+        default: '1'
 
 concurrency:
   group: hs-catalog-write
@@ -42,6 +48,8 @@ jobs:
           VENDOR: ${{ inputs.vendor }}
           CONFIRM: ${{ inputs.confirm }}
           ORPHAN: ${{ inputs.orphan }}
+          GAP_FILE: ${{ inputs.gap_file || 'data/doom_hs_gap_check.json' }}
+          SINGLE_REQUEST: ${{ inputs.single_request }}
           LOG_GH_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
           HS_PORTAL_USER: ${{ secrets.HS_PORTAL_USER }}
           HS_PORTAL_PASS: ${{ secrets.HS_PORTAL_PASS }}
