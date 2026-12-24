@@ -2,6 +2,8 @@ name: "🏷️ [VERA] عروض جاهز (نفس عروض هنجر 30-11 → 30-1
 
 # 29-11 بطلب صاحب المشروع. MODE=plan بدون شبكة، apply بيكتب خصم لكل صنف (طلب لكل صنف: خصم جاهز على المنتج). استئناف تلقائي بلا تكرار.
 on:
+  schedule:  # 24 ديسمبر: باقي عروض v174 موزعة على 3 أيام (235 طلب/يوم، 6 ثواني بين الطلبات) - تلات مرات بس
+    - cron: '23 1 25,26,27 12 *'
   workflow_dispatch:
     inputs:
       mode:
@@ -40,14 +42,15 @@ jobs:
       - name: Run
         env:
           PLATFORM_PAUSE: ${{ vars.PLATFORM_PAUSE }}
-          MODE: ${{ inputs.mode }}
-          CONFIRM: ${{ inputs.confirm }}
-          REQ_CAP: ${{ inputs.req_cap }}
-          OFFER_SET: ${{ inputs.offer_set }}
-          GAP: ${{ inputs.gap }}
+          MODE: ${{ github.event_name == 'schedule' && 'apply' || inputs.mode }}
+          CONFIRM: ${{ github.event_name == 'schedule' && 'APPLY-VERA-JAHEZ' || inputs.confirm }}
+          REQ_CAP: ${{ github.event_name == 'schedule' && '235' || inputs.req_cap }}
+          OFFER_SET: ${{ github.event_name == 'schedule' && '2026-12-24' || inputs.offer_set }}
+          GAP: ${{ github.event_name == 'schedule' && '6' || inputs.gap }}
           VERA_JAHEZ_TOKEN: ${{ secrets.VERA_JAHEZ_TOKEN }}
           VERA_JAHEZ_STORE_ID: ${{ secrets.VERA_JAHEZ_STORE_ID }}
         run: |
+          [ "$(date +%Y)" = "2026" ] || { echo 'الجدولة انتهت'; exit 0; }
           case ",$(echo "$PLATFORM_PAUSE" | tr 'A-Z;' 'a-z,')," in *,jahez,*|*,all,*) echo "⛔ زرار الإيقاف مفعّل"; exit 0;; esac
           [ "$MODE" = "plan" ] || [ -n "$VERA_JAHEZ_TOKEN" ] || { echo "⛔ توكن فيرا جاهز غير موجود"; exit 1; }
           python vera_jahez_offers.py
