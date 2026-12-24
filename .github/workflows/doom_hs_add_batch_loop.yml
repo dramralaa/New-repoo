@@ -53,7 +53,7 @@ jobs:
               for _ in range(80):
                   time.sleep(15)
                   try:
-                      rs = json.loads(gh("api", f"{WF}/runs?per_page=1&created=>={t}"))["workflow_runs"]
+                      rs = json.loads(gh("api", f"{WF}/runs?per_page=10&created=>={t}"))["workflow_runs"][-1:]  # الأقدم = تشغيلتنا (مش معاينة يدوية بعدها)
                   except Exception:
                       continue
                   if rs and rs[0]["status"] == "completed":
