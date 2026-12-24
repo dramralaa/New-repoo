@@ -2,6 +2,13 @@ name: 🖼️ صور خبراء المجتمع (الجسر) للكنز
 
 on:
   workflow_dispatch:
+    inputs:
+      candidates:
+        description: 'ملف المرشحين جوه data (فاضي = ملف الجسر)'
+        default: ''
+      prefix:
+        description: 'اسم الـmanifest'
+        default: ''
 
 concurrency:
   group: khobraa-images
@@ -24,6 +31,8 @@ jobs:
       - name: Pull images
         env:
           TREASURE_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+          CANDIDATES: ${{ github.event.inputs.candidates }}
+          PREFIX: ${{ github.event.inputs.prefix }}
           LOG_GH_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
         run: python silent_run.py khobraa_images.py
       - name: Commit report
