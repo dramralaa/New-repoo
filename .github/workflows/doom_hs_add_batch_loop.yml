@@ -11,6 +11,9 @@ on:
       gap_file:
         description: 'ملف القايمة في juleb-daily-report'
         default: 'data/doom_hs_add_187_2026-12-24.json'
+      force:
+        description: '1 = ابدأ حتى لو الجولة السابقة وقفت'
+        default: ''
 
 concurrency:
   group: doom-hs-add-loop
@@ -30,6 +33,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ROUNDS: ${{ inputs.rounds }}
           GAP: ${{ inputs.gap_file }}
+          FORCE: ${{ inputs.force }}
         run: |
           cat > /tmp/loop.py <<'PY'
           import datetime as dt, json, os, re, subprocess, sys, time
@@ -71,11 +75,19 @@ jobs:
               if "FAILED" in line or "⛔" in line:
                   return "stop", line
               return ("ok" if "'CREATED'" in line else "done"), line
+          # حاجز 1: لو آخر جولة خلصت وقفت بفشل/رفض، ما نبدأش (تشغيل بقرار بشري: force=1)
+          prev = json.loads(gh("api", f"repos/{REPO}/actions/workflows/doom_hs_add_batch_loop.yml/runs?per_page=1&status=completed"))["workflow_runs"]
+          if prev and prev[0]["conclusion"] != "success" and os.environ.get("FORCE") != "1":
+              print("⛔ الجولة السابقة ما نجحتش، مفيش بداية")
+              sys.exit(1)
           todo = ["186329", "196899", "194824", "198120"]
           end = time.time() + 5 * 3600
           while todo and time.time() < end:
-              while dt.datetime.now(dt.timezone.utc).minute not in (8, 38):
+              # حاجز 2: نافذة البوش الكامل الصباحي 6-10 الرياض (3-7 UTC) للطلب الواحد بتاعها بس
+              while (dt.datetime.now(dt.timezone.utc).minute not in (8, 38) or 3 <= dt.datetime.now(dt.timezone.utc).hour < 7) and time.time() < end:
                   time.sleep(15)
+              if time.time() >= end:
+                  break
               for v in list(todo):
                   s, line = one(v)
                   print(s, line, flush=True)
