@@ -1,0 +1,32 @@
+name: 🧾 [DOOM] سد أيام ناقصة في كاش المبيعات (يدوي)
+
+# قراءة فقط، طلب كل 3 ثواني، وقف فوري عند أي رفض. من غير جدولة.
+on:
+  workflow_dispatch:
+    inputs:
+      days: {description: 'أيام مفصولة بفاصلة', default: '2026-09-30,2026-10-31'}
+      req_cap: {description: 'سقف الطلبات', default: '320'}
+concurrency: {group: doom-pos-orders-backfill, cancel-in-progress: false}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: dramralaa/juleb-daily-report, token: '${{ secrets.CROSS_REPO_TOKEN }}', ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.10'}
+      - run: pip install requests
+      - env:
+          GAP_DAYS: ${{ inputs.days }}
+          REQ_CAP: ${{ inputs.req_cap }}
+          PLATFORM_PAUSE: ${{ vars.PLATFORM_PAUSE }}
+          JULEB_API_KEY: ${{ secrets.JULEB_API_KEY_DOOM }}
+          JULEB_API_BASE: https://medova.juleb.com/api/v1
+        run: python pos_sales_gap_fill.py
+      - if: always()
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/pos_sales; git diff --cached --quiet && exit 0
+          git commit -q -m "🧾 سد أيام ناقصة في كاش المبيعات [vercel skip]"
+          for i in 1 2 3 4 5; do timeout 60 git push origin HEAD:main && exit 0; timeout 60 git pull -q --rebase origin main; sleep $((i * 3)); done; exit 1
