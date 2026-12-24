@@ -1,0 +1,59 @@
+name: "🏷️ [VERA] رفع عروض جاهز بملف واحد"
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [template, upload]
+        default: template
+      confirm:
+        description: 'APPLY-VERA-JAHEZ للرفع'
+        default: ''
+      file:
+        description: 'اسم الملف داخل data/'
+        default: ''
+concurrency:
+  group: vera-jahez-offers
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          ref: main
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install -q requests
+      - name: Run
+        env:
+          PLATFORM_PAUSE: ${{ vars.PLATFORM_PAUSE }}
+          MODE: ${{ inputs.mode }}
+          CONFIRM: ${{ inputs.confirm }}
+          FILE: ${{ inputs.file }}
+          VERA_JAHEZ_TOKEN: ${{ secrets.VERA_JAHEZ_TOKEN }}
+          VERA_JAHEZ_STORE_ID: ${{ secrets.VERA_JAHEZ_STORE_ID }}
+        run: |
+          case ",$(echo "$PLATFORM_PAUSE" | tr 'A-Z;' 'a-z,')," in *,jahez,*|*,all,*) echo "⛔ زرار الإيقاف مفعّل"; exit 0;; esac
+          python vera_jahez_bulk_offers.py
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/s
+          cp data/jahez_deals_template.xlsx data/vera_jahez_bulk_offers_result.json data/vera_jahez_bulk_offers_errors.xlsx /tmp/s/ 2>/dev/null
+          ls /tmp/s | grep -q . || exit 0
+          for i in 1 2 3 4 5; do
+            timeout 60 git fetch origin main && git reset -q --hard origin/main
+            cp /tmp/s/* data/ && git add -f data/jahez_deals_template.xlsx data/vera_jahez_bulk_offers_* 2>/dev/null; git add -f data/vera_jahez_bulk_offers_result.json
+            git diff --cached --quiet && exit 0
+            git commit -q -m "🏷️ عروض فيرا جاهز (ملف واحد) - نتيجة [vercel skip]"
+            timeout 60 git push origin HEAD:main && exit 0
+            sleep $((i * 3))
+          done
+          exit 1
