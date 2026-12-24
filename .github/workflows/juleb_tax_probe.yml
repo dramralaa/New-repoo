@@ -36,7 +36,7 @@ jobs:
       - name: Probe
         env:
           JULEB_API_KEY: ${{ github.event.inputs.brand == 'vera' && secrets.JULEB_API_KEY_VERA || secrets.JULEB_API_KEY_DOOM }}
-          JULEB_API_BASE: https://medova.juleb.com/api/v1
+          JULEB_API_BASE: https://${{ github.event.inputs.brand == 'vera' && 'phvera' || 'medova' }}.juleb.com/api/v1
           TAX_MODE: ${{ github.event.inputs.brand == 'vera' && 'read' || github.event.inputs.tax_mode }}
           TAX_IDS: ${{ github.event.inputs.tax_ids }}
         run: python ${{ github.event.inputs.script }}
