@@ -1,0 +1,89 @@
+name: ➕ [DOOM HS] تكملة إضافة أصناف (3 للفرع كل 30 دقيقة)
+
+# 24 ديسمبر 2026 (طلب صاحب المشروع): تكملة قايمة الـ187 صنف. تشغيل يدوي لمرة واحدة ومفيش cron.
+# تعليمات هنجر: طلب كتابة واحد للفرع في الدورة، من غير إعادة محاولة، ووقف نهائي عند أول رفض. بيقف لوحده لما القايمة تخلص.
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: 'أقصى عدد جولات متبقية (كل جولة لحد 10 دورات = 5 ساعات)'
+        default: '2'
+
+concurrency:
+  group: doom-hs-add-loop
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Loop
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROUNDS: ${{ inputs.rounds }}
+        run: |
+          cat > /tmp/loop.py <<'PY'
+          import datetime as dt, json, os, re, subprocess, sys, time
+          REPO = os.environ["GITHUB_REPOSITORY"]
+          WF = f"repos/{REPO}/actions/workflows/doom_hs_add_batch.yml"
+          def gh(*a):
+              r = subprocess.run(["gh", *a], capture_output=True, text=True, timeout=90)
+              if r.returncode:
+                  raise RuntimeError(r.stderr[:200])
+              return r.stdout
+          def one(v):
+              """تشغيلة واحدة لفرع. بيرجّع done / ok / stop."""
+              t = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+              gh("api", "-X", "POST", WF + "/dispatches", "-f", "ref=main", "-f", "inputs[mode]=apply", "-f", f"inputs[vendor]={v}", "-f", "inputs[confirm]=ADD-BRANCH",
+                 "-f", "inputs[gap_file]=data/doom_hs_add_187_2026-12-24.json", "-f", "inputs[single_request]=1", "-f", "inputs[orphan]=1", "-f", "inputs[max_items]=3")
+              run = None
+              for _ in range(80):
+                  time.sleep(15)
+                  try:
+                      rs = json.loads(gh("api", f"{WF}/runs?per_page=1&created=>={t}"))["workflow_runs"]
+                  except Exception:
+                      continue
+                  if rs and rs[0]["status"] == "completed":
+                      run = rs[0]
+                      break
+              if not run:
+                  return "stop", "التشغيلة ما خلصتش في 20 دقيقة"
+              for _ in range(4):  # النتيجة من لوج التشغيلة نفسها
+                  time.sleep(5)
+                  try:
+                      m = re.search(r"➕ (%s apply:.*)" % v, gh("run", "view", str(run["id"]), "--log", "-R", REPO))
+                  except Exception:
+                      m = None
+                  if m:
+                      break
+              if not m:
+                  return "stop", f"مفيش نتيجة في اللوج ({run['conclusion']})"
+              line = m.group(1).strip()
+              if "FAILED" in line or "⛔" in line:
+                  return "stop", line
+              return ("ok" if "'CREATED'" in line else "done"), line
+          todo = ["186329", "196899", "194824", "198120"]
+          end = time.time() + 5 * 3600
+          while todo and time.time() < end:
+              while dt.datetime.now(dt.timezone.utc).minute not in (8, 38):
+                  time.sleep(15)
+              for v in list(todo):
+                  s, line = one(v)
+                  print(s, line, flush=True)
+                  if s == "stop":
+                      print("⛔ وقف نهائي", flush=True)
+                      sys.exit(1)
+                  if s == "done":
+                      todo.remove(v)
+              time.sleep(70)
+          if todo and int(os.environ["ROUNDS"]) > 1:
+              gh("api", "-X", "POST", f"repos/{REPO}/actions/workflows/doom_hs_add_batch_loop.yml/dispatches", "-f", "ref=main", "-f", f"inputs[rounds]={int(os.environ['ROUNDS']) - 1}")
+              print("جولة تانية")
+          print("خلص" if not todo else f"باقي {todo}")
+          PY
+          python3 /tmp/loop.py
