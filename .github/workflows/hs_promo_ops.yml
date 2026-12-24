@@ -7,7 +7,7 @@ on:
     inputs:
       mode:
         type: choice
-        options: [discover, inspect, validate, status, create, categories]
+        options: [discover, inspect, validate, status, items, create, categories]
         default: discover
       account:
         type: choice
@@ -67,9 +67,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           mkdir -p /tmp/s && cp data/hs_promo_ops_*.json /tmp/s/ 2>/dev/null || exit 0
+          cp data/hs_offer_items_*.json /tmp/s/ 2>/dev/null || true
           for i in 1 2 3 4 5; do
             timeout 60 git fetch origin main && git reset -q --hard origin/main
-            cp /tmp/s/* data/ && git add data/hs_promo_ops_*.json
+            cp /tmp/s/* data/ && git add data/hs_promo_ops_*.json; git add data/hs_offer_items_*.json 2>/dev/null || true
             git diff --cached --quiet && exit 0
             git commit -q -m "🏷️ عروض هنجر - نتيجة [vercel skip]"
             timeout 60 git push origin HEAD:main && exit 0

@@ -29,6 +29,7 @@ jobs:
           PLATFORM_PAUSE: ${{ vars.PLATFORM_PAUSE }}
           JAHEZ_TOKEN: ${{ secrets.JAHEZ_TOKEN }}
           JAHEZ_STORE_ID: ${{ secrets.JAHEZ_STORE_ID }}
+          DOOM_ORDERS_LOG: "1"
           JAHEZ_WRITE_ENABLED: ${{ secrets.JAHEZ_WRITE_ENABLED }}
           JULEB_URL: ${{ secrets.JULEB_URL }}
           JULEB_DB: ${{ secrets.JULEB_DB }}
@@ -67,6 +68,7 @@ jobs:
 
           commit_and_push() {
             git add data/jahez_sync.json data/health/jahez.json data/jahez_compensation_audit.json data/jahez_reconciliation_detail.json data/jahez_timed_out_orders.json 2>/dev/null || true
+            git add data/doom_platform_orders.json 2>/dev/null || true
             if git diff --cached --quiet; then
               echo "لا يوجد تغيير فعلي في هذه الدورة."
               return 0
@@ -81,7 +83,9 @@ jobs:
               timeout 60 git fetch origin main
               if ! git rebase origin/main; then
                 git checkout --theirs data/jahez_sync.json data/health/jahez.json data/jahez_compensation_audit.json data/jahez_reconciliation_detail.json data/jahez_timed_out_orders.json 2>/dev/null || true
+                git checkout --theirs data/doom_platform_orders.json 2>/dev/null || true
                 git add data/jahez_sync.json data/health/jahez.json data/jahez_compensation_audit.json data/jahez_reconciliation_detail.json data/jahez_timed_out_orders.json 2>/dev/null || true
+                git add data/doom_platform_orders.json 2>/dev/null || true
                 git rebase --continue || git rebase --abort
               fi
               sleep $((i * 3))
