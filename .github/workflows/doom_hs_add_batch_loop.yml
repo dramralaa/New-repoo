@@ -8,6 +8,9 @@ on:
       rounds:
         description: 'أقصى عدد جولات متبقية (كل جولة لحد 10 دورات = 5 ساعات)'
         default: '2'
+      gap_file:
+        description: 'ملف القايمة في juleb-daily-report'
+        default: 'data/doom_hs_add_187_2026-12-24.json'
 
 concurrency:
   group: doom-hs-add-loop
@@ -26,6 +29,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ROUNDS: ${{ inputs.rounds }}
+          GAP: ${{ inputs.gap_file }}
         run: |
           cat > /tmp/loop.py <<'PY'
           import datetime as dt, json, os, re, subprocess, sys, time
@@ -40,7 +44,7 @@ jobs:
               """تشغيلة واحدة لفرع. بيرجّع done / ok / stop."""
               t = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
               gh("api", "-X", "POST", WF + "/dispatches", "-f", "ref=main", "-f", "inputs[mode]=apply", "-f", f"inputs[vendor]={v}", "-f", "inputs[confirm]=ADD-BRANCH",
-                 "-f", "inputs[gap_file]=data/doom_hs_add_187_2026-12-24.json", "-f", "inputs[single_request]=1", "-f", "inputs[orphan]=1", "-f", "inputs[max_items]=3")
+                 "-f", "inputs[gap_file]=" + os.environ["GAP"], "-f", "inputs[single_request]=1", "-f", "inputs[orphan]=1", "-f", "inputs[max_items]=3")
               run = None
               for _ in range(80):
                   time.sleep(15)
@@ -82,7 +86,7 @@ jobs:
                       todo.remove(v)
               time.sleep(70)
           if todo and int(os.environ["ROUNDS"]) > 1:
-              gh("api", "-X", "POST", f"repos/{REPO}/actions/workflows/doom_hs_add_batch_loop.yml/dispatches", "-f", "ref=main", "-f", f"inputs[rounds]={int(os.environ['ROUNDS']) - 1}")
+              gh("api", "-X", "POST", f"repos/{REPO}/actions/workflows/doom_hs_add_batch_loop.yml/dispatches", "-f", "ref=main", "-f", f"inputs[rounds]={int(os.environ['ROUNDS']) - 1}", "-f", "inputs[gap_file]=" + os.environ["GAP"])
               print("جولة تانية")
           print("خلص" if not todo else f"باقي {todo}")
           PY
