@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       days: {description: 'عدد الأيام', default: '59'}
+      only: {description: 'hs أو jahez (فاضي = الاتنين)', default: ''}
 concurrency: {group: vera-jahez-reconcile, cancel-in-progress: false}
 jobs:
   run:
@@ -17,6 +18,7 @@ jobs:
         with: {python-version: '3.10'}
       - run: pip install requests pytz
       - env:
+          ONLY: ${{ inputs.only }}
           DAYS: ${{ inputs.days }}
           PLATFORM_PAUSE: ${{ vars.PLATFORM_PAUSE }}
           VERA_JAHEZ_TOKEN: ${{ secrets.VERA_JAHEZ_TOKEN }}
