@@ -25,6 +25,9 @@ on:
       hours:
         description: 'مدة العرض بالساعات'
         default: '24'
+      perf_filter:
+        description: 'JSON لفلتر أداء العروض (items بس)'
+        default: ''
       confirm:
         description: 'اكتب CREATE-ONE للإنشاء بس'
         default: ''
@@ -56,6 +59,7 @@ jobs:
           DISCOUNT: ${{ inputs.discount }}
           HOURS: ${{ inputs.hours }}
           CONFIRM: ${{ inputs.confirm }}
+          PERF_FILTER: ${{ inputs.perf_filter }}
           HS_PORTAL_USER: ${{ secrets.HS_PORTAL_USER }}
           HS_PORTAL_PASS: ${{ secrets.HS_PORTAL_PASS }}
           VERA_HS_PORTAL_USER: ${{ secrets.VERA_HS_PORTAL_USER }}
