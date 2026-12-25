@@ -5,6 +5,9 @@ name: ➕ [DOOM HS] تكملة إضافة أصناف (3 للفرع كل 30 دق�
 on:
   workflow_dispatch:
     inputs:
+      vendors:
+        description: 'أرقام الفروع مفصولة بفاصلة (فاضي = الأربعة)'
+        default: ''
       rounds:
         description: 'أقصى عدد جولات متبقية (كل جولة لحد 10 دورات = 5 ساعات)'
         default: '2'
@@ -34,6 +37,7 @@ jobs:
           ROUNDS: ${{ inputs.rounds }}
           GAP: ${{ inputs.gap_file }}
           FORCE: ${{ inputs.force }}
+          VENDORS: ${{ github.event.inputs.vendors }}
         run: |
           cat > /tmp/loop.py <<'PY'
           import datetime as dt, json, os, re, subprocess, sys, time
@@ -80,7 +84,7 @@ jobs:
           if prev and prev[0]["conclusion"] != "success" and os.environ.get("FORCE") != "1":
               print("⛔ الجولة السابقة ما نجحتش، مفيش بداية")
               sys.exit(1)
-          todo = ["186329", "196899", "194824", "198120"]
+          todo = [v.strip() for v in (os.environ.get("VENDORS") or "186329,196899,194824,198120").split(",") if v.strip()]
           end = time.time() + 5 * 3600
           while todo and time.time() < end:
               # حاجز 2: نافذة البوش الكامل الصباحي 6-10 الرياض (3-7 UTC) للطلب الواحد بتاعها بس
@@ -98,7 +102,7 @@ jobs:
                       todo.remove(v)
               time.sleep(70)
           if todo and int(os.environ["ROUNDS"]) > 1:
-              gh("api", "-X", "POST", f"repos/{REPO}/actions/workflows/doom_hs_add_batch_loop.yml/dispatches", "-f", "ref=main", "-f", f"inputs[rounds]={int(os.environ['ROUNDS']) - 1}", "-f", "inputs[gap_file]=" + os.environ["GAP"])
+              gh("api", "-X", "POST", f"repos/{REPO}/actions/workflows/doom_hs_add_batch_loop.yml/dispatches", "-f", "ref=main", "-f", f"inputs[rounds]={int(os.environ['ROUNDS']) - 1}", "-f", "inputs[vendors]=" + ",".join(todo), "-f", "inputs[gap_file]=" + os.environ["GAP"])
               print("جولة تانية")
           print("خلص" if not todo else f"باقي {todo}")
           PY
