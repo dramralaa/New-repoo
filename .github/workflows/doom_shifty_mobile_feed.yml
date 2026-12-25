@@ -1,0 +1,40 @@
+# 📱 26 ديسمبر 2026: تغذية ماسح الباركود في شيفتي موبايل (رصيد + معروض على هنجر/جاهز).
+# بيقرا ملفات الريبو بس بعد كل سحب رصيد - صفر طلبات على جوليب أو هنجر أو جاهز. دورة المنصات بترفع حالة العرض بنفسها.
+name: 📱 [SHIFTY] تغذية ماسح الباركود
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["📡 سحب Branch Stock الآلي (رصيد دوم)"]
+    types: [completed]
+concurrency: { group: shifty-mobile-feed, cancel-in-progress: false }
+jobs:
+  feed:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+          sparse-checkout: |
+            silent_run.py
+            shifty_mobile_feed.py
+            shifty_hs_order_ingest.py
+            data/shifty_platform_key_doom.enc
+            data/stock_balance.json
+            data/products.json
+            data/hs_catalog_cache
+            data/hungerstation_stock_sync_last_run.json
+            data/doom_jahez_live_catalog_audit.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests cryptography
+      - name: Feed
+        env:
+          HS_PORTAL_PASS: ${{ secrets.HS_PORTAL_PASS }}
+          LOG_GH_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+        run: python silent_run.py shifty_mobile_feed.py
