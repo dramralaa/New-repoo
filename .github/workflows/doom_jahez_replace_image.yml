@@ -15,6 +15,10 @@ on:
         required: false
         default: ''
 
+concurrency:
+  group: platform-cycle
+  cancel-in-progress: false
+
 jobs:
   replace:
     runs-on: ubuntu-latest
@@ -39,4 +43,23 @@ jobs:
           CODES: ${{ inputs.codes }}
           STORE: ${{ inputs.store }}
           IMAGE_URL: ${{ inputs.image_url }}
-        run: python3 doom_jahez_replace_image.py
+        run: python3 silent_run.py doom_jahez_replace_image.py
+      - name: Commit result
+        if: always()
+        env:
+          STORE: ${{ inputs.store }}
+        run: |
+          F="data/${STORE:-doom}_jahez_replace_image_result.json"
+          [ -f "$F" ] || exit 0
+          cp "$F" /tmp/r.json
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            timeout 60 git fetch --depth=1 origin main && git reset -q --hard origin/main
+            cp /tmp/r.json "$F"; git add "$F"
+            git diff --cached --quiet && exit 0
+            git commit -q -m "🖼️ نتيجة استبدال صورة جاهز [vercel skip]"
+            timeout 60 git push -q origin HEAD:main && exit 0
+            sleep $((i * 3))
+          done
+          exit 1
