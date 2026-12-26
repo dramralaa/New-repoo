@@ -116,6 +116,8 @@ jobs:
             /data/doom_supplier_list3_2026-11.json
             /data/cost_corrections.json
             /data/branch_activity/latest.json
+            /data/shifty_export/
+            /data/transfer_tests/
             /data/vera_platform_orders.json
             /data/vera_offer_ledger.json
             /data/vera_blocked_sale_codes.json
@@ -225,6 +227,8 @@ jobs:
             cpf data/doom_platform_catalog_audit.json $O/doom_platform_catalog_audit.json
             cpf data/vera_platform_catalog_audit.json $O/vera_platform_catalog_audit.json
             for f in hungerstation_stock_sync_last_run jahez_sync; do cpf data/$f.json $O/$f.json; done
+            # 27-12: لقطة شيفتي (موظفين/تارجت/حوافز/حضور) + أرقام اختبارات النقل المشتركة
+            for d in shifty_export transfer_tests; do [ -d src/data/$d ] && mkdir -p $O/$d && cp src/data/$d/*.json $O/$d/ && echo "  + $d ($(ls src/data/$d | wc -l) ملف)" || true; done
             # 27-12 (v195): ملفات كانت صفحات لوحة دوم بتقراها ومش بتوصل doom-data
             for f in doom_shifts jahez_timed_out_orders doom_platform_orders hs_offer_items_doom hungerstation_invoice_price_audit doom_supplier_cosmetics_2026-11 doom_supplier_list3_2026-11 cost_corrections; do cpf data/$f.json $O/$f.json; done
             for f in shifts jahez_sync jahez_cancelled_orders platform_catalog_audit hungerstation_stock_sync_last_run hungerstation_price_sync delivery_audit orders_index_2026 fin_lines_2026 stock_balance_web platform_orders offer_ledger; do cpf data/vera_$f.json $O/vera/$f.json; done
