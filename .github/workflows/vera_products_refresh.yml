@@ -37,6 +37,7 @@ jobs:
         run: |
           case ",${PLATFORM_PAUSE,,}," in *,juleb,*|*,vera,*|*,all,*) echo "⛔ زرار الإيقاف مفعّل"; exit 0;; esac
           python juleb_products_rest.py
+          python purchase_tax_rule.py vera || true  # ضريبة الكروت الجديدة من فاتورة المورد (بيانات مخزنة، من غير طلبات)
       - name: Commit (private repo)
         run: |
           git diff --quiet data/vera_products.json && { echo "لا تغيير"; exit 0; }
