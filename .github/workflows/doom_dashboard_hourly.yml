@@ -39,6 +39,10 @@ jobs:
           MODE: apply
           STORE_GH_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
         run: python shifts_from_store.py
+      - name: Inventory value daily point
+        # 27 ديسمبر 2026: نقطة يومية لقيمة المخزون من ملفات الريبو بس (صفر طلبات لجوليب) - فشله ما يوقفش الداشبورد
+        continue-on-error: true
+        run: python inventory_value_history.py
       - name: Commit & Push
         run: |
           git config user.name "Juleb Bot"
@@ -47,6 +51,8 @@ jobs:
           cp "$F" /tmp/dd.json
           S=data/doom_shifts.json
           [ -f "$S" ] && cp "$S" /tmp/sh.json
+          IV=data/inventory_value_history.json
+          rm -f /tmp/iv.json; git diff --quiet -- "$IV" || cp "$IV" /tmp/iv.json
           # 21 نوفمبر: نشاط المنصات الحيّ (بيتبني في حلقة LIVE على فرع البيانات) → main. أي فشل: بنكمّل من غيره.
           A=data/delivery_platform_activity.json
           DB=claude/assortment-webhook-discovery-a4mxc6
@@ -61,6 +67,7 @@ jobs:
             timeout 60 git fetch origin main && git reset -q --hard origin/main
             cp /tmp/dd.json "$F" && git add "$F"
             [ -f /tmp/sh.json ] && cp /tmp/sh.json "$S" && git add "$S"
+            [ -s /tmp/iv.json ] && cp /tmp/iv.json "$IV" && git add "$IV"
             [ -s /tmp/act.json ] && cp /tmp/act.json "$A" && git add "$A"
             git diff --cached --quiet && exit 0
             git commit -q -m "📊 تحديث بيانات الداشبورد التلقائي"
