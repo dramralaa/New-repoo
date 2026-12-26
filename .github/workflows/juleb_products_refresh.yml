@@ -36,14 +36,15 @@ jobs:
         run: |
           case ",${PLATFORM_PAUSE,,}," in *,juleb,*|*,all,*) echo "⛔ زرار الإيقاف مفعّل"; exit 0;; esac
           python juleb_products_rest.py
+          python purchase_tax_rule.py || true  # قاعدة المالك 26-12: ضريبة الصنف من فاتورة الشراء (بيانات مخزنة، من غير طلبات)
       - name: Commit (private repo)
         run: |
-          git diff --quiet data/products.json && { echo "لا تغيير"; exit 0; }
+          git diff --quiet data/products.json data/vat_overrides.json data/purchase_tax_check.json && { echo "لا تغيير"; exit 0; }
           for i in 1 2 3 4 5 6 7 8; do
             rm -rf /tmp/pub
             git clone -q --depth 1 https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git /tmp/pub || { sleep 4; continue; }
-            cp data/products.json /tmp/pub/data/
-            git -C /tmp/pub add data/products.json
+            cp data/products.json data/vat_overrides.json data/purchase_tax_check.json /tmp/pub/data/
+            git -C /tmp/pub add data/products.json data/vat_overrides.json data/purchase_tax_check.json
             git -C /tmp/pub diff --cached --quiet && exit 0
             git -C /tmp/pub -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" commit -q -m "📚 تحديث ملف الأصناف عبر REST [vercel skip]"
             git -C /tmp/pub push -q origin HEAD:main && exit 0
