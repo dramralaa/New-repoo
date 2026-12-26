@@ -1,16 +1,23 @@
 {
- "generated_at_utc": "2026-12-26T18:18:47.926198+00:00",
+ "generated_at_utc": "2026-12-26T18:19:10.330027+00:00",
  "alert_window_min": 20,
  "branches": {
   "1": {
    "label": "فرع 1",
-   "last_check_utc": "2026-12-26T18:18:47.926198+00:00",
+   "last_check_utc": "2026-12-26T18:19:10.330027+00:00",
    "last_check_ok": true,
-   "alerts": []
+   "alerts": [
+    {
+     "order_key": "1:1324233",
+     "order_ref": "1324233",
+     "amount": 193.23,
+     "order_time_utc": "2026-12-26T18:18:51.899165+00:00"
+    }
+   ]
   },
   "2": {
    "label": "فرع 2",
-   "last_check_utc": "2026-12-26T18:18:47.926198+00:00",
+   "last_check_utc": "2026-12-26T18:19:10.330027+00:00",
    "last_check_ok": true,
    "alerts": []
   }
