@@ -107,6 +107,15 @@ jobs:
             /data/vera_fin_lines_2026.json
             /data/vera_stock_balance_web.json
             /data/vera_jahez_live_catalog.json
+            /data/doom_shifts.json
+            /data/jahez_timed_out_orders.json
+            /data/doom_platform_orders.json
+            /data/hs_offer_items_doom.json
+            /data/hungerstation_invoice_price_audit.json
+            /data/doom_supplier_cosmetics_2026-11.json
+            /data/doom_supplier_list3_2026-11.json
+            /data/cost_corrections.json
+            /data/branch_activity/latest.json
       - name: Checkout vera-repo live-store (R-02)
         if: steps.m.outputs.go == '1' && steps.m.outputs.mode != 'live'
         continue-on-error: true
@@ -201,6 +210,8 @@ jobs:
             cpf data/doom_platform_catalog_audit.json $O/doom_platform_catalog_audit.json
             cpf data/vera_platform_catalog_audit.json $O/vera_platform_catalog_audit.json
             for f in hungerstation_stock_sync_last_run jahez_sync; do cpf data/$f.json $O/$f.json; done
+            # 27-12 (v195): ملفات كانت صفحات لوحة دوم بتقراها ومش بتوصل doom-data
+            for f in doom_shifts jahez_timed_out_orders doom_platform_orders hs_offer_items_doom hungerstation_invoice_price_audit doom_supplier_cosmetics_2026-11 doom_supplier_list3_2026-11 cost_corrections; do cpf data/$f.json $O/$f.json; done
             for f in shifts jahez_sync jahez_cancelled_orders platform_catalog_audit hungerstation_stock_sync_last_run hungerstation_price_sync delivery_audit orders_index_2026 fin_lines_2026 stock_balance_web; do cpf data/vera_$f.json $O/vera/$f.json; done
             [ -f vr_store/data/vera_dash_pack.json ] && cp vr_store/data/vera_dash_pack.json $O/vera/dash_pack.json && echo "  + vera/dash_pack.json" || echo "  - ناقص: vera dash_pack"
             [ -f vr_store/data/vera_purchase_receipts.json ] && cp vr_store/data/vera_purchase_receipts.json $O/vera/purchase_receipts.json || true
@@ -216,6 +227,10 @@ jobs:
             cpf doom_trial_report/wasfaty_items.json $O/wasfaty_items.json
             cpf data/vat_item_ratios.json $O/vat_item_ratios.json
             cpf data/doom_supplier_list.json $O/doom_supplier_list.json
+            # 27-12 (v195): نسخة Branch Activity، والليستة بصيغة JSON وفتراتها
+            mkdir -p $O/branch_activity $O/commission_lists
+            cpf data/branch_activity/latest.json $O/branch_activity/latest.json
+            for f in list_NOV_2026 list_periods; do cpf data/commission_lists/$f.json $O/commission_lists/$f.json; done
             cpf data/inventory_value_history.json $O/inventory_value_history.json
             cpf data/jahez_offers_history.json $O/jahez_offers_history.json
             cpf data/delta/latest.xlsx $O/delta/latest.xlsx
