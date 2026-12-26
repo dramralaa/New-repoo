@@ -65,6 +65,26 @@ jobs:
             /data/rest_store/vera_pos_store.json
             /data/rest_store/pos_store.json
             /data/juleb_reports/vendor_receipts_*.json
+            /data/doom_hs_sku_links.json
+            /data/doom_jahez_only_allow.json
+            /data/doom_jahez_release_once.json
+            /data/doom_hs_max_qty_baseline.json
+            /data/hs_freeze.json
+            /data/hs_price_override_codes.json
+            /data/hungerstation_manual_hold_skus.json
+            /data/hungerstation_permanently_excluded_skus.json
+            /data/jahez_industries.json
+            /data/otc_medicine_allowlist.json
+            /data/platform_price_overrides.json
+            /data/price_watch_ignore.json
+            /data/product_decisions_master.json
+            /data/vat_overrides.json
+            /data/excluded_delivery_products.json
+            /data/vera_hs_max_qty_baseline.json
+            /data/scraps.json
+            /data/vendor_returns.json
+            /data/consignment_receipts.json
+            /data/hungerstation_reference/*.json
             /data/rest_store/vera_purchase_receipts.json
             /data/stock_balance.json
             /data/products.json
@@ -250,6 +270,12 @@ jobs:
             mkdir -p $O/vera/rules; for f in blocked_sale_codes rx_allowed_codes excluded_delivery_products jahez_keep_hidden jahez_hidden_duplicates jahez_hidden_antibiotics confirmed_card_groups name_links hs_manual_links jahez_manual_links hs_active_offers barcode_conflicts arabic_name_overrides; do cpf data/vera_$f.json $O/vera/rules/$f.json; done
             # v51: الأرشيفات الكبيرة (profit_ratio_archive حوالي 8 ميجا، category_profitability_archive حوالي 4 ميجا) يوميًا بس
             for f in src/doom_trial_report/data_cache/*_archive.json; do cp "$f" $O/cache/ && echo "  + cache/$(basename $f)"; done
+            # 27-12 (v199، استكمال النقل): قوايم قرارات منصات دوم اللي المزامنة بتقراها، وشجرة تصنيف هنجر، ومدخلات التقرير المالي الواقفة من 2 نوفمبر
+            mkdir -p $O/doom_rules $O/financial_inputs
+            for f in doom_hs_sku_links doom_jahez_only_allow doom_jahez_release_once doom_hs_max_qty_baseline hs_freeze hs_price_override_codes hungerstation_manual_hold_skus hungerstation_permanently_excluded_skus jahez_industries otc_medicine_allowlist platform_price_overrides price_watch_ignore product_decisions_master vat_overrides excluded_delivery_products vera_hs_max_qty_baseline; do cpf data/$f.json $O/doom_rules/$f.json; done
+            for f in category_tree resolved_categories; do cpf data/hungerstation_reference/$f.json $O/doom_rules/$f.json; done
+            for f in scraps vendor_returns consignment_receipts; do cpf data/$f.json $O/financial_inputs/$f.json; done
+            cpf doom_trial_report/data_cache/pareto_top50_medicines.json $O/cache/pareto_top50_medicines.json
             cpf doom_trial_report/wasfaty_items.json $O/wasfaty_items.json
             cpf data/vat_item_ratios.json $O/vat_item_ratios.json
             cpf data/doom_supplier_list.json $O/doom_supplier_list.json
@@ -422,6 +448,7 @@ jobs:
             rm -rf dst && mkdir dst && cd dst && git init -q -b main
             rsync -a ../keep/ ./ 2>/dev/null || true
             rsync -a ../out/ ./
+            for d in shifty_private shifty_export doom_rules financial_inputs transfer_tests rest_store financial vera/rules; do echo "محفوظ: $d $(find data/$d -type f 2>/dev/null | wc -l)"; done
             git add -A && git commit -q -m "daily snapshot $(date -u +%FT%TZ)"
             for i in 1 2 3; do git push -q --force "$URL" main && echo "✅ daily (force, history reset)" && exit 0; sleep 10; done
             echo "::error::الدفع لـdoom-data اترفض (غالبًا C3PI_DATA_TOKEN ماعندوش Contents: write على 3pi-company/doom-data)"; exit 1
