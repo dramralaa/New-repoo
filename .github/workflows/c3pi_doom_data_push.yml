@@ -116,6 +116,21 @@ jobs:
             /data/doom_supplier_list3_2026-11.json
             /data/cost_corrections.json
             /data/branch_activity/latest.json
+            /data/vera_platform_orders.json
+            /data/vera_offer_ledger.json
+            /data/vera_blocked_sale_codes.json
+            /data/vera_rx_allowed_codes.json
+            /data/vera_excluded_delivery_products.json
+            /data/vera_jahez_keep_hidden.json
+            /data/vera_jahez_hidden_duplicates.json
+            /data/vera_jahez_hidden_antibiotics.json
+            /data/vera_confirmed_card_groups.json
+            /data/vera_name_links.json
+            /data/vera_hs_manual_links.json
+            /data/vera_jahez_manual_links.json
+            /data/vera_hs_active_offers.json
+            /data/vera_barcode_conflicts.json
+            /data/vera_arabic_name_overrides.json
       - name: Checkout vera-repo live-store (R-02)
         if: steps.m.outputs.go == '1' && steps.m.outputs.mode != 'live'
         continue-on-error: true
@@ -212,7 +227,7 @@ jobs:
             for f in hungerstation_stock_sync_last_run jahez_sync; do cpf data/$f.json $O/$f.json; done
             # 27-12 (v195): ملفات كانت صفحات لوحة دوم بتقراها ومش بتوصل doom-data
             for f in doom_shifts jahez_timed_out_orders doom_platform_orders hs_offer_items_doom hungerstation_invoice_price_audit doom_supplier_cosmetics_2026-11 doom_supplier_list3_2026-11 cost_corrections; do cpf data/$f.json $O/$f.json; done
-            for f in shifts jahez_sync jahez_cancelled_orders platform_catalog_audit hungerstation_stock_sync_last_run hungerstation_price_sync delivery_audit orders_index_2026 fin_lines_2026 stock_balance_web; do cpf data/vera_$f.json $O/vera/$f.json; done
+            for f in shifts jahez_sync jahez_cancelled_orders platform_catalog_audit hungerstation_stock_sync_last_run hungerstation_price_sync delivery_audit orders_index_2026 fin_lines_2026 stock_balance_web platform_orders offer_ledger; do cpf data/vera_$f.json $O/vera/$f.json; done
             [ -f vr_store/data/vera_dash_pack.json ] && cp vr_store/data/vera_dash_pack.json $O/vera/dash_pack.json && echo "  + vera/dash_pack.json" || echo "  - ناقص: vera dash_pack"
             [ -f vr_store/data/vera_purchase_receipts.json ] && cp vr_store/data/vera_purchase_receipts.json $O/vera/purchase_receipts.json || true
             [ -f vr_store/data/vera_purchase_receipts.json ] || cpf data/rest_store/vera_purchase_receipts.json $O/vera/purchase_receipts.json
@@ -222,6 +237,8 @@ jobs:
             cpf data/products.json $O/products.json
             [ -f src/data/rest_store/batch_expiry_doom.json ] && cpf data/rest_store/batch_expiry_doom.json $O/batch_expiry_doom.json || cpf data/batch_expiry_doom.json $O/batch_expiry_doom.json
             cpf data/vera_products.json $O/vera/products.json
+            # 27-12 (v196): قوايم قرارات منصات فيرا (منع/سماح/ربط/تكرار/عروض) اللي المزامنة بتقراها
+            mkdir -p $O/vera/rules; for f in blocked_sale_codes rx_allowed_codes excluded_delivery_products jahez_keep_hidden jahez_hidden_duplicates jahez_hidden_antibiotics confirmed_card_groups name_links hs_manual_links jahez_manual_links hs_active_offers barcode_conflicts arabic_name_overrides; do cpf data/vera_$f.json $O/vera/rules/$f.json; done
             # v51: الأرشيفات الكبيرة (profit_ratio_archive حوالي 8 ميجا، category_profitability_archive حوالي 4 ميجا) يوميًا بس
             for f in src/doom_trial_report/data_cache/*_archive.json; do cp "$f" $O/cache/ && echo "  + cache/$(basename $f)"; done
             cpf doom_trial_report/wasfaty_items.json $O/wasfaty_items.json
