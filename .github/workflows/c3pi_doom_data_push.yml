@@ -124,6 +124,16 @@ jobs:
         run: |
           set -e
           O=out/data; mkdir -p $O/live $O/pos_sales $O/vera $O/cache $O/health $O/juleb_reports
+          # 26 ديسمبر 2026: data/live بيتحدّث كل دورتين (~20 د) وdata_cache كل دورة (~10 د) - بناخد الأحدث
+          python3 - <<'PYL'
+          import json, os, shutil
+          def g(p):
+              try: return str(json.load(open(p, encoding="utf-8")).get("generated_at") or "")
+              except Exception: return ""
+          for f in ("live_days.json",):
+              a, b = "src/doom_trial_report/data_cache/" + f, "src/data/live/" + f
+              if g(a) and len(g(a)) == len(g(b) or g(a)) and g(a) > g(b): os.makedirs("src/data/live", exist_ok=True); shutil.copy(a, b); print("  LIVE من data_cache (أحدث)")
+          PYL
           cpf(){ [ -f "src/$1" ] && cp "src/$1" "$2" && echo "  + $2" || echo "  - ناقص: $1"; }
           # علامة حداثة الدفع (لغرفة العمليات): متى اتدفع، والمود، وعمر ملف LIVE المصدر
           python3 - "$O/health/doom_data_push.json" "${{ steps.m.outputs.mode }}" <<'PY'
@@ -136,15 +146,16 @@ jobs:
           cpf data/live/live_days.json $O/live/live_days.json
           cpf data/live/monthly_forecast.json $O/live/monthly_forecast.json
           cpf data/live/offers_active.json $O/live/offers_active.json
+          # 26 ديسمبر 2026: LIVE فيرا والرصيد (دوم وفيرا) مع كل دفع مش كل ساعة (ملفات موجودة، صفر طلبات، وبيتكتب commit لو اتغيّرت بس)
+          cpf data/rest_store/vera_live_days.json $O/vera/live_days.json
+          cpf data/stock_balance.json $O/stock_balance.json
+          cpf data/vera_stock_balance.json $O/vera/stock_balance.json
           if [ "$MODE" != "live" ]; then
-            cpf data/stock_balance.json $O/stock_balance.json
             CUR=$(date -u +%Y-%m); PREV=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)
             cpf data/pos_sales/$CUR.json $O/pos_sales/$CUR.json
             cpf data/pos_sales/$PREV.json $O/pos_sales/$PREV.json
             cpf data/jahez_reconciliation_detail.json $O/jahez_reconciliation_detail.json
             cpf data/hs_orders_recon.json $O/hs_orders_recon.json
-            cpf data/rest_store/vera_live_days.json $O/vera/live_days.json
-            cpf data/vera_stock_balance.json $O/vera/stock_balance.json
             cpf data/vera_jahez_reconciliation.json $O/vera/jahez_reconciliation.json
             cpf data/vera_monthly_sales_2026.json $O/vera/monthly_sales_2026.json
             cpf doom_trial_report/data_cache/purchase_receipts.json $O/cache/purchase_receipts.json
