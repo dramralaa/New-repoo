@@ -23,6 +23,16 @@ jobs:
             data/rest_store/batch_expiry_doom.json
             data/rest_store/pos_store.json
           sparse-checkout-cone-mode: false
+      # السكربت نفسه من main (المرجع). البيانات بس من فرع LIVE.
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+          path: _main
+          sparse-checkout: shifty_inventory_feed.py
+          sparse-checkout-cone-mode: false
+      - run: cp _main/shifty_inventory_feed.py shifty_inventory_feed.py
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
