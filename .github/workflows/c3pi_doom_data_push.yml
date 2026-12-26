@@ -421,7 +421,7 @@ jobs:
             echo "::error::الدفع لـdoom-data اترفض (غالبًا C3PI_DATA_TOKEN ماعندوش Contents: write على 3pi-company/doom-data)"; exit 1
           else
             git clone -q --depth 1 --filter=blob:none --sparse "$URL" dst
-            cd dst && git sparse-checkout set --no-cone /data/live/ /data/vera/ /data/pos_sales/ /data/cache/ /data/health/ /data/juleb_reports/ /data/delta/ /data/hs_campaigns/ /data/*.json
+            cd dst && git sparse-checkout set --no-cone /data/live/ /data/vera/ /data/pos_sales/ /data/cache/ /data/health/ /data/juleb_reports/ /data/delta/ /data/hs_campaigns/ /data/financial/ /data/shifty_export/ /data/transfer_tests/ /data/*.json
             rsync -a ../out/ ./
             git add -A
             if git diff --cached --quiet; then echo "ℹ️ مفيش تغيير"; exit 0; fi
