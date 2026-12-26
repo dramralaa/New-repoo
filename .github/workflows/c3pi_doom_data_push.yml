@@ -117,6 +117,7 @@ jobs:
             /data/cost_corrections.json
             /data/branch_activity/latest.json
             /data/shifty_export/
+            /docs/financial_dashboard_data.json
             /data/transfer_tests/
             /data/vera_platform_orders.json
             /data/vera_offer_ledger.json
@@ -228,6 +229,7 @@ jobs:
             cpf data/vera_platform_catalog_audit.json $O/vera_platform_catalog_audit.json
             for f in hungerstation_stock_sync_last_run jahez_sync; do cpf data/$f.json $O/$f.json; done
             # 27-12: لقطة شيفتي (موظفين/تارجت/حوافز/حضور) + أرقام اختبارات النقل المشتركة
+            mkdir -p $O/financial && cpf docs/financial_dashboard_data.json $O/financial/financial_dashboard_data.json   # التقرير المالي الخاص: لقطة بتتغير بالطلب بس
             for d in shifty_export transfer_tests; do [ -d src/data/$d ] && mkdir -p $O/$d && cp src/data/$d/*.json $O/$d/ && echo "  + $d ($(ls src/data/$d | wc -l) ملف)" || true; done
             # 27-12 (v195): ملفات كانت صفحات لوحة دوم بتقراها ومش بتوصل doom-data
             for f in doom_shifts jahez_timed_out_orders doom_platform_orders hs_offer_items_doom hungerstation_invoice_price_audit doom_supplier_cosmetics_2026-11 doom_supplier_list3_2026-11 cost_corrections; do cpf data/$f.json $O/$f.json; done
