@@ -63,6 +63,8 @@ jobs:
             /data/rest_store/batch_expiry_vera.json
             /data/rest_store/vera_live_days.json
             /data/rest_store/vera_pos_store.json
+            /data/rest_store/pos_store.json
+            /data/juleb_reports/vendor_receipts_*.json
             /data/rest_store/vera_purchase_receipts.json
             /data/stock_balance.json
             /data/products.json
@@ -202,6 +204,7 @@ jobs:
             # R-09 (02-12): مقارنة كتالوج المنصات لدوم + آخر مزامنة مخزون هنجر/جاهز
             # v92 (8-12): تارجت الفروع (على فرع النشر بس) + سجل تعديلات ليستة العمولة + دلتا فيرا كل ساعة
             cpf data/juleb_reports/commission_list_changes.json $O/juleb_reports/commission_list_changes.json
+            cpf data/inventory_value_history.json $O/inventory_value_history.json   # 27-12: كل ساعة (كان يومي بس)
             python3 - src/data/rest_store/vera_pos_store.json "$O/vera/pos_store_delta.json" <<'PYD' || echo "⚠️ دلتا فيرا فشلت (مش بيوقف الدفع)"
           import json, sys, datetime
           try: d = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -257,6 +260,9 @@ jobs:
             cpf data/inventory_value_history.json $O/inventory_value_history.json
             cpf data/jahez_offers_history.json $O/jahez_offers_history.json
             cpf data/delta/latest.xlsx $O/delta/latest.xlsx
+            # 27-12 (تأكيد استلام v194-v198، طلب 1 و3): مخزن فواتير دوم وتفاصيل فواتير الموردين، يوميًا بس (ملفات كبيرة)
+            mkdir -p $O/rest_store && cpf data/rest_store/pos_store.json $O/rest_store/pos_store.json
+            cp src/data/juleb_reports/vendor_receipts_*.json $O/juleb_reports/ 2>/dev/null && echo "  + juleb_reports/vendor_receipts_*" || true
             # 3 ديسمبر 2026: ملفات JSON لـ4 صفحات لوحة دوم (طرق الدفع، ومراجعة الليستة، وطلبية دلتا، وأداء الموردين) من xlsx
             pip install -q openpyxl 2>/dev/null || true
             cat > /tmp/build_cf_extras.py <<'PYEOF'
