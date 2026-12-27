@@ -1,0 +1,36 @@
+name: "🔎 [3PI] مقارنة الدورة التجريبية للمكتب بمزامنتنا (كل ساعة)"
+# قراءة ملفات GitHub بس: صفر طلبات للمنصات أو جوليب. اللوج أعداد بس، والتفاصيل في الريبو الخاص. يتشال بعد القطع.
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '52 * * * *'
+permissions: {}
+concurrency: { group: c3pi-plan-compare, cancel-in-progress: false }
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout-cone-mode: false, sparse-checkout: /c3pi_plan_compare.py }
+      - env: { S: "${{ secrets.C3PI_DATA_TOKEN }}", D: "${{ secrets.CROSS_REPO_TOKEN }}" }
+        run: |
+          set -euo pipefail
+          mkdir -p plan
+          for r in doom-data doom-vera-data; do
+            U="https://x-access-token:${S}@github.com/3pi-company/$r.git"
+            if git ls-remote --exit-code "$U" refs/heads/plan-only >/dev/null 2>&1; then
+              git clone -q --depth 1 -b plan-only "$U" "pl_$r"; [ -d "pl_$r/plan_only" ] && cp -r "pl_$r/plan_only/." plan/; echo "$r: فرع plan-only موجود"
+            else echo "$r: لسه مفيش فرع plan-only"; fi
+          done
+          if ! ls plan/hs/*/*.json >/dev/null 2>&1; then echo "لسه مفيش نواتج"; exit 0; fi
+          git clone -q --depth 1 --filter=blob:none --sparse "https://x-access-token:${S}@github.com/3pi-company/doom-data.git" ours
+          (cd ours && git sparse-checkout set --no-cone /data/sync_state/ /data/hungerstation_stock_sync_last_run.json /data/vera/hungerstation_stock_sync_last_run.json)
+          X="https://x-access-token:${D}@github.com/dramralaa/treasure-exchange.git"
+          git clone -q --depth 1 --filter=blob:none --sparse "$X" ex; cd ex; git sparse-checkout set --no-cone /to_3pi/v202_plan_only_2026-12-27/compare/
+          C=to_3pi/v202_plan_only_2026-12-27/compare; mkdir -p "$C"; [ -f "$C/latest.json" ] && cp "$C/latest.json" ../prev.json
+          python3 ../c3pi_plan_compare.py ../plan ../ours/data ../prev.json "$C/latest.json"
+          python3 -c "import json,sys;d=json.load(open(sys.argv[1]));[v.pop('diff',None) for v in d['vendors'].values()];print(json.dumps(d,ensure_ascii=False))" "$C/latest.json" >> "$C/history.jsonl"
+          git config user.name plan-compare; git config user.email plan-compare@users.noreply.github.com
+          git add "$C"; git commit -qm "plan-only compare"
+          for i in 1 2 3 4; do git push -q "$X" HEAD:main && exit 0; sleep $((i*4)); git pull -q --rebase "$X" main; done; exit 1
