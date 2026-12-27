@@ -105,8 +105,8 @@ def sales(ours, off, al):
         O = {}; J = lambda f: json.loads(open(os.path.join(r, f), encoding="utf-8").read().replace(al or "\0", "DOOM Manager"))
         d = J("data/pos_sales/2026-12.json"); o = J("data/pos_sales/open_orders.json"); g = min(x for x in (gen(d), gen(o)) if x); cut = min(cut or g, g)
         def add(oid, l, dt, br, ph):
-            x = O.setdefault(int(oid), {"date": dt, "branch": br, "ph": ph, "net": 0.0, "cost": 0.0, "qty": 0.0, "comm": 0.0})
-            x["net"] += l.get("net_subtotal") or 0; x["qty"] += l.get("qty") or 0; x["cost"] += (l.get("qty") or 0) * (l.get("cost_unit") or 0); x["comm"] += l.get("commission") or 0
+            x = O.setdefault(int(oid), {"date": dt, "branch": br, "ph": ph, "net": 0.0, "cost": 0.0, "qty": 0.0, "comm": 0.0, "nocost": 0})
+            x["net"] += l.get("net_subtotal") or 0; x["qty"] += l.get("qty") or 0; x["cost"] += (l.get("qty") or 0) * (l.get("cost_unit") or 0); x["comm"] += l.get("commission") or 0; x["nocost"] += l.get("cost_unit") in (None, "")
         for l in d["lines"]: add(l["order_id"], l, l["date"], l["branch"], l["pharmacist"])
         have = set(O)
         for q in o["orders"]:
@@ -114,10 +114,11 @@ def sales(ours, off, al):
             for l in q.get("lines") or []: add(q["order_id"], l, q["date"], q["branch"], q["pharmacist"])
         S.append(O)
     cut -= datetime.timedelta(minutes=5); a, b = ({k: v for k, v in x.items() if when(v["date"]) and when(v["date"]) < cut} for x in S)
-    out = {"cut": str(cut), "orders": [len(a), len(b)], "only_ours": sorted(set(a) - set(b))[:50], "only_office": sorted(set(b) - set(a))[:50], "field_diffs": {}, "examples": [], "by_day": {}, "by_branch": {}}
+    out = {"cut": str(cut), "orders": [len(a), len(b)], "only_ours": sorted(set(a) - set(b))[:50], "only_office": sorted(set(b) - set(a))[:50], "field_diffs": {}, "cost_not_recorded_yet": [0, 0], "examples": [], "by_day": {}, "by_branch": {}}
     for k in set(a) & set(b):
         for f in ("branch", "ph", "net", "qty", "cost", "comm"):
             x, y = a[k][f], b[k][f]
+            if f == "cost" and (a[k]["nocost"] or b[k]["nocost"]): out["cost_not_recorded_yet"][0 if a[k]["nocost"] else 1] += 1; continue
             if (abs(x - y) > 0.02) if num(x) else x != y:
                 c = out["field_diffs"].setdefault(f, [0, 0.0]); c[0] += 1
                 if num(x): c[1] = round(c[1] + y - x, 2)
@@ -131,11 +132,21 @@ def sales(ours, off, al):
         out[key] = t if key == "by_branch" else {k: v for k, v in sorted(t.items()) if any(abs(x[0] - x[1]) > 0.05 for x in v.values())}
     return out
 
+def managers(ours, off, al):
+    o = {}
+    for w, r in (("ours", ours), ("office", off)):
+        try: d = json.loads(open(os.path.join(r, "data/cache/profit_ratio_cur.json"), encoding="utf-8").read())
+        except (OSError, ValueError): return {"error": "مش موجود"}
+        hit = lambda k: [x for x in d.get(k) or [] if x.get("ph") in (al, "DOOM Manager")]
+        o[w] = {k: [len(hit(k)), round(sum(x.get("net") or 0 for x in hit(k)), 2)] for k in ("orders", "manager_orders")}
+    return o
+
 def compare(ours, off):
     pats = [x.strip().lstrip("./") for x in open(os.path.join(off, "_office/publish.txt"), encoding="utf-8") if x.strip() and not x.lstrip().startswith("#")]
     rep = {"at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "files": {}, "office_missing": [], "ours_missing": []}
     def files(root): return {os.path.relpath(os.path.join(r, f), root).replace(os.sep, "/") for r, _, fs in os.walk(root) for f in fs if "/.git" not in r}
     A, B = files(ours), files(off); al = alias(ours, off); rep["manager_alias"] = bool(al)
+    rep["managers"] = managers(ours, off, al)
     try: rep["sales"] = sales(ours, off, al)
     except Exception as e: rep["sales"] = {"error": type(e).__name__ + str(e)[:80]}
     for f in sorted(x for x in A | B if x.startswith("data/") and any(fnmatch.fnmatchcase(x, q) for q in pats)):
@@ -183,4 +194,5 @@ if __name__ == "__main__":
     for f, x in r["files"].items(): print(f, {k: x.get(k) for k in ("equal", "timing", "real", "error") if x.get(k) is not None})
     print("ناقص عند المكتب:", r["office_missing"], "| ناقص عندنا:", r["ours_missing"], "| ملفات بندفعها إحنا:", r["same_bytes_by_design"])
     for n, x in r["boards"].items(): print("بورد", n, x.get("counts") or x.get("status"))
-    x = r["sales"]; print("فواتير ديسمبر", {k: x.get(k) if k in ("orders", "field_diffs", "error") else len(x.get(k) or []) for k in ("orders", "only_ours", "only_office", "field_diffs", "by_day", "error")})
+    x = r["sales"]; print("فواتير ديسمبر", {k: x.get(k) if k in ("orders", "field_diffs", "cost_not_recorded_yet", "error") else len(x.get(k) or []) for k in ("orders", "only_ours", "only_office", "field_diffs", "cost_not_recorded_yet", "by_day", "error")})
+    print("فواتير المدير [عدد، صافي]", r["managers"])
