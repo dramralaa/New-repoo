@@ -18,6 +18,10 @@ on:
         description: 'live | hourly | daily (daily = كل الملفات + إعادة ضبط التاريخ)'
         required: false
         default: 'hourly'
+      parity:
+        description: '1 = مقارنة ملفات المكتب بنسختنا من غير أي دفع لـdoom-data'
+        required: false
+        default: ''
   schedule:
     - cron: '*/10 * * * *'
 
@@ -463,9 +467,24 @@ jobs:
           path: src_nrw
           fetch-depth: 1
           sparse-checkout-cone-mode: false
-          sparse-checkout: /c3pi_office_handoff.py
+          sparse-checkout: |
+            /c3pi_office_handoff.py
+            /c3pi_parity.py
+      - name: مقارنة جولة ب (من غير دفع)
+        if: steps.m.outputs.go == '1' && inputs.parity == '1'
+        env: { T: "${{ secrets.C3PI_DATA_TOKEN }}", D: "${{ secrets.CROSS_REPO_TOKEN }}" }
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 "https://x-access-token:${T}@github.com/3pi-company/doom-data.git" pdst
+          python3 src_nrw/c3pi_parity.py out pdst parity.json
+          X="https://x-access-token:${D}@github.com/dramralaa/treasure-exchange.git"
+          git clone -q --depth 1 --filter=blob:none --sparse "$X" ex; cd ex; git sparse-checkout set --no-cone /to_3pi/v203_full_parity_2026-12-27/
+          mkdir -p to_3pi/v203_full_parity_2026-12-27; cp ../parity.json to_3pi/v203_full_parity_2026-12-27/files_latest.json
+          git config user.name parity; git config user.email parity@users.noreply.github.com
+          git add to_3pi; git commit -qm "v203: file parity"
+          for i in 1 2 3 4; do git push -q "$X" HEAD:main && exit 0; sleep $((i*4)); git pull -q --rebase "$X" main; done; exit 1
       - name: Push (commit واحد مجمّع)
-        if: steps.m.outputs.go == '1'
+        if: steps.m.outputs.go == '1' && inputs.parity != '1'
         env:
           T: ${{ secrets.C3PI_DATA_TOKEN }}
           MODE: ${{ steps.m.outputs.mode }}
