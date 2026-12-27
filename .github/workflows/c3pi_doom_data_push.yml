@@ -476,7 +476,8 @@ jobs:
         run: |
           set -euo pipefail
           git clone -q --depth 1 "https://x-access-token:${T}@github.com/3pi-company/doom-data.git" pdst
-          python3 src_nrw/c3pi_parity.py out pdst parity.json
+          git clone -q --depth 1 --filter=blob:none --sparse "https://x-access-token:${T}@github.com/3pi-company/doom-vera-data.git" pvera && git -C pvera sparse-checkout set --no-cone /data/transfer_tests/ || mkdir -p pvera
+          python3 src_nrw/c3pi_parity.py out pdst parity.json pvera
           X="https://x-access-token:${D}@github.com/dramralaa/treasure-exchange.git"
           git clone -q --depth 1 --filter=blob:none --sparse "$X" ex; cd ex; git sparse-checkout set --no-cone /to_3pi/v203_full_parity_2026-12-27/
           mkdir -p to_3pi/v203_full_parity_2026-12-27; cp ../parity.json to_3pi/v203_full_parity_2026-12-27/files_latest.json

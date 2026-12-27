@@ -79,7 +79,7 @@ def gen(d):
 
 def compare(ours, off):
     pats = [x.strip().lstrip("./") for x in open(os.path.join(off, "_office/publish.txt"), encoding="utf-8") if x.strip() and not x.lstrip().startswith("#")]
-    rep = {"at_utc": datetime.datetime.utcnow().isoformat(timespec="seconds"), "files": {}, "office_missing": [], "ours_missing": []}
+    rep = {"at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "files": {}, "office_missing": [], "ours_missing": []}
     def files(root): return {os.path.relpath(os.path.join(r, f), root).replace(os.sep, "/") for r, _, fs in os.walk(root) for f in fs if "/.git" not in r}
     A, B = files(ours), files(off)
     for f in sorted(x for x in A | B if x.startswith("data/") and any(fnmatch.fnmatchcase(x, q) for q in pats)):
@@ -93,7 +93,35 @@ def compare(ours, off):
     rep["same_bytes_by_design"] = sum(1 for f in A if f not in rep["files"] and f in B)
     return rep
 
+def boards(roots, tol=1.0):
+    """أرقام البوردات وشيفتي: expected_X (مننا) قصاد actual_X (المكتب بيطلعها من كوده هو). السماح ريال للمبالغ وصفر للأعداد."""
+    out = {}
+    def walk(e, a, p):
+        if isinstance(e, dict):
+            if not isinstance(a, dict): yield p, "شكل مختلف", None, None; return
+            for k, v in e.items():
+                if k in ("note", "source", "built_at", "generated_at", "months"): continue
+                if k not in a: yield p + "/" + k, "ما اتجربش", None, None
+                else: yield from walk(v, a[k], p + "/" + k)
+            for k in a:
+                if k not in e and k not in ("note", "source", "built_at", "generated_at", "months"): yield p + "/" + k, "زيادة", None, str(a[k])[:80]
+        elif isinstance(e, list):
+            if not isinstance(a, list) or len(a) != len(e): yield p, "عدد مختلف", len(e), len(a) if isinstance(a, list) else None; return
+            for i, (x, y) in enumerate(zip(e, a)): yield from walk(x, y, "%s[%d]" % (p, i))
+        elif num(e): yield p, ("مطابق" if num(a) and abs(e - a) <= (tol if isinstance(e, float) else 0.0 if e == a else tol if e > 1000 else 0) else "فرق"), e, a
+        else: yield p, ("مطابق" if same(e, a) else "فرق"), e, a
+    exp = os.path.join(roots[0], "data/transfer_tests")
+    for f in sorted(os.listdir(exp)) if os.path.isdir(exp) else []:
+        if not f.startswith("expected_"): continue
+        n = f[9:-5]; act = next((q for q in (os.path.join(r, "data/transfer_tests/actual_%s.json" % n) for r in roots) if os.path.exists(q)), None)
+        if not act: out[n] = {"status": "لسه مفيش actual"}; continue
+        try: rows = list(walk(json.load(open(os.path.join(exp, f), encoding="utf-8")), json.load(open(act, encoding="utf-8")), ""))
+        except ValueError: out[n] = {"status": "مش JSON"}; continue
+        out[n] = {"counts": dict(collections.Counter(s for _, s, _, _ in rows)), "examples": [[p, s, x, y] for p, s, x, y in rows if s != "مطابق"][:300]}
+    return out
+
 if __name__ == "__main__":
-    r = compare(sys.argv[1], sys.argv[2]); json.dump(r, open(sys.argv[3], "w", encoding="utf-8"), ensure_ascii=False)
+    r = compare(sys.argv[1], sys.argv[2]); r["boards"] = boards(sys.argv[2:3] + sys.argv[4:]); json.dump(r, open(sys.argv[3], "w", encoding="utf-8"), ensure_ascii=False)
     for f, x in r["files"].items(): print(f, {k: x.get(k) for k in ("equal", "timing", "real", "error") if x.get(k) is not None})
     print("ناقص عند المكتب:", r["office_missing"], "| ناقص عندنا:", r["ours_missing"], "| ملفات بندفعها إحنا:", r["same_bytes_by_design"])
+    for n, x in r["boards"].items(): print("بورد", n, x.get("counts") or x.get("status"))
