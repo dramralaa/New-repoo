@@ -20,7 +20,7 @@ jobs:
           for r in doom-data doom-vera-data; do
             U="https://x-access-token:${S}@github.com/3pi-company/$r.git"
             if git ls-remote --exit-code "$U" refs/heads/plan-only >/dev/null 2>&1; then
-              git clone -q --depth 1 -b plan-only "$U" "pl_$r"; [ -d "pl_$r/plan_only" ] && cp -r "pl_$r/plan_only/." plan/; echo "$r: فرع plan-only موجود"
+              git clone -q --depth 1 -b plan-only "$U" "pl_$r"; P="pl_$r"; [ -d "$P/plan_only" ] && P="$P/plan_only"; rm -rf "$P/.git"; cp -r "$P/." plan/; echo "$r: فرع plan-only موجود، ملفات: $(find "$P" -name '*.json' | sed -E "s#^$P/##; s#/[^/]*\.json##" | sort | uniq -c | tr '\n' ' ')"
             else echo "$r: لسه مفيش فرع plan-only"; fi
           done
           if ! ls plan/hs/*/*.json >/dev/null 2>&1; then echo "لسه مفيش نواتج"; exit 0; fi
