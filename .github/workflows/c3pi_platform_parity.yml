@@ -1,0 +1,64 @@
+name: "🔎 [3PI] اختبار تطابق المنصات ببيانات المكتب (صفر طلبات للمنصات)"
+# بيشغل نفس كود المزامنة مرتين من غير شبكة: مرة برصيدنا وكروتنا، ومرة برصيد وكروت المكتب، ويقارن حالة كل صنف على هنجر وجاهز.
+# اللوج أعداد بس. التفاصيل في الريبو الخاص. يتشال بعد القطع.
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '43 * * * *'
+permissions: {}
+concurrency: { group: c3pi-platform-parity, cancel-in-progress: false }
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool, sparse-checkout-cone-mode: false, sparse-checkout: "/c3pi_plan_*.py" }
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          path: jdr
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.py
+            /data/*.json
+            /data/hs_catalog_cache/
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.10' }
+      - run: pip -q install pytz requests
+      - name: نسخة كتالوج جاهز المحفوظة (من دورة المنصات)
+        uses: actions/cache/restore@v4
+        with: { path: data/jahez_cache, key: "jahez-cache-none", restore-keys: "jahez-cache-" }
+      - name: تشغيل ومقارنة
+        env: { T: "${{ secrets.C3PI_DATA_TOKEN }}", D: "${{ secrets.CROSS_REPO_TOKEN }}" }
+        run: |
+          set -euo pipefail
+          ls data/jahez_cache/*.json >/dev/null && mv data/jahez_cache jc
+          U="https://x-access-token:${T}@github.com/3pi-company/doom-data.git"
+          git clone -q --depth 1 --filter=blob:none --sparse "$U" off; (cd off && git sparse-checkout set --no-cone /_office/ /data/stock_balance.json /data/products.json /data/vera/stock_balance.json /data/vera/stock_balance_web.json /data/vera/products.json /data/sync_state/)
+          X="https://x-access-token:${D}@github.com/dramralaa/treasure-exchange.git"
+          git clone -q --depth 1 --filter=blob:none --sparse "$X" ex; (cd ex && git sparse-checkout set --no-cone /to_3pi/v205_platform_cycle_2026-12-27/results/)
+          G=ex/to_3pi/v205_platform_cycle_2026-12-27/results; mkdir -p "$G" s1 s2; cp -r jc s1/jahez_cache; cp -r jc s2/jahez_cache
+          cp off/data/stock_balance.json s2/stock_balance.json; cp off/data/stock_balance.json s2/stock_balance_web.json; cp off/data/products.json s2/products.json
+          cp off/data/vera/stock_balance.json s2/vera_stock_balance.json; cp off/data/vera/products.json s2/vera_products.json
+          for i in 1 2; do cp -r jdr "c$i"; (python3 tool/c3pi_plan_cycle.py "c$i" "s$i" "o$i" > "l$i.log" 2>&1 || true); done
+          cp "$G/latest.json" prev.json 2>/dev/null || true
+          python3 tool/c3pi_plan_diff.py o1 o2 prev.json "$G/latest.json"
+          python3 - "$G" <<'P'
+          import json, sys
+          t = lambda f: json.load(open(f, encoding="utf-8")).get("generated_at")
+          g = sys.argv[1]; d = json.load(open(g + "/latest.json", encoding="utf-8"))
+          d["stock_at"] = {"ours_doom": t("jdr/data/stock_balance_web.json"), "office_doom": t("s2/stock_balance.json"), "ours_vera": t("jdr/data/vera_stock_balance.json"), "office_vera": t("s2/vera_stock_balance.json")}
+          d["files_read"] = json.load(open("o2/status.json", encoding="utf-8"))["files_read"]
+          json.dump(d, open(g + "/latest.json", "w", encoding="utf-8"), ensure_ascii=False)
+          print(d["stock_at"]); h = {k: d[k] for k in ("at_utc", "stock_at")}; h["platforms"] = {k: {a: b for a, b in v.items() if a != "diff"} for k, v in d["platforms"].items()}
+          open(g + "/history.jsonl", "a", encoding="utf-8").write(json.dumps(h, ensure_ascii=False) + "\n")
+          P
+          (cd ex; git config user.name platform-parity; git config user.email platform-parity@users.noreply.github.com; git add to_3pi; git commit -qm "v205: platform parity"; for i in 1 2 3 4; do git push -q "$X" HEAD:main && break; sleep $((i*4)); git pull -q --rebase "$X" main; done)
+          # نسخة كتالوج جاهز للمكتب (نفس فكرة sync_state/hs_catalog_cache)، عشان دورته التجريبية ما تقراش من المنصة
+          mkdir -p off/data/sync_state/jahez_cache; cp jc/*.json off/data/sync_state/jahez_cache/
+          mkdir -p off/data/sync_state/runs; for f in jahez_sync vera_jahez_sync hungerstation_stock_sync_last_run vera_hungerstation_stock_sync_last_run; do cp "jdr/data/$f.json" off/data/sync_state/runs/; done
+          if grep -rIlE "ghp_|github_pat_[A-Za-z0-9_]{20}|eyJ[A-Za-z0-9_-]{30}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30}" off/data/sync_state; then echo "::error::نمط سر"; exit 1; fi
+          cd off; git config user.name doom-data-bot; git config user.email doom-data-bot@users.noreply.github.com; git add data/sync_state; git diff --cached --quiet || git commit -qm "sync_state $(date -u +%FT%TZ)"
+          for i in 1 2 3 4; do git push -q "$U" HEAD:main && echo "✅ sync_state" && exit 0; sleep $((i*5)); git pull -q --rebase "$U" main; done; exit 1
