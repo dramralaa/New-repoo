@@ -55,6 +55,14 @@ jobs:
           print(d["stock_at"]); h = {k: d[k] for k in ("at_utc", "stock_at")}; h["platforms"] = {k: {a: b for a, b in v.items() if a != "diff"} for k, v in d["platforms"].items()}
           open(g + "/history.jsonl", "a", encoding="utf-8").write(json.dumps(h, ensure_ascii=False) + "\n")
           P
+          # الناتج الحقيقي من ماكينة المكتب (فرع plan-only) قصاد ناتجنا
+          mkdir -p o3/hs o3/jahez; echo '{"steps":{}}' > o3/status.json
+          for r in doom-data doom-vera-data; do V="https://x-access-token:${T}@github.com/3pi-company/$r.git"
+            if git clone -q --depth 1 -b plan-only "$V" "po_$r" 2>/dev/null; then git -C "po_$r" log -1 --format="$r plan-only %cI"; (cd "po_$r"; find . -name '*.json' -not -path './.git/*' | head -30)
+              for q in hs jahez; do find "po_$r" -path "*/$q/*.json" -not -path '*/.git/*' -newer "po_$r/.git/description" -exec cp {} "o3/$q/" \; ; done; find "po_$r" -name status.json -not -path '*/.git/*' -exec cp {} o3/status.json \;
+            else echo "$r: مفيش وصول لفرع plan-only"; fi; done
+          cp "$G/office_real_latest.json" prev3.json 2>/dev/null || true
+          echo "== ناتج ماكينة المكتب"; python3 tool/c3pi_plan_diff.py o1 o3 prev3.json "$G/office_real_latest.json" || echo "شكل الناتج مختلف"
           (cd ex; git config user.name platform-parity; git config user.email platform-parity@users.noreply.github.com; git add to_3pi; git commit -qm "v205: platform parity"; for i in 1 2 3 4; do git push -q "$X" HEAD:main && break; sleep $((i*4)); git pull -q --rebase "$X" main; done)
           # نسخة كتالوج جاهز للمكتب (نفس فكرة sync_state/hs_catalog_cache)، عشان دورته التجريبية ما تقراش من المنصة
           mkdir -p off/data/sync_state/jahez_cache; cp jc/*.json off/data/sync_state/jahez_cache/
