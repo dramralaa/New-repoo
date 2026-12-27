@@ -4,7 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: "فاضي = الكتالوج الرئيسي | supplier = قايمة المورد (24 أكتوبر)"
+        description: "فاضي = الكتالوج الرئيسي | supplier = قايمة المورد (24 أكتوبر) | list = قايمة متراجعة بالعين"
+        default: ""
+      only_skus:
+        description: "مع source=list: أكواد مفصولة بفاصلة (فاضي = كل القايمة)"
         default: ""
       max_items:
         default: "100000"
@@ -30,6 +33,7 @@ jobs:
           JAHEZ_STORE_ID: ${{ secrets.JAHEZ_STORE_ID }}
           SOURCE: ${{ inputs.source }}
           MAX_ITEMS: ${{ inputs.max_items }}
+          ONLY_SKUS: ${{ inputs.only_skus }}
         run: |
           git config user.name "3PI Automation"
           git config user.email "automation@3pi.local"
