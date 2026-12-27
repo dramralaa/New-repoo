@@ -20,10 +20,17 @@ jobs:
           for r in doom-data doom-vera-data; do
             U="https://x-access-token:${S}@github.com/3pi-company/$r.git"
             if git ls-remote --exit-code "$U" refs/heads/plan-only >/dev/null 2>&1; then
-              git clone -q --depth 1 -b plan-only "$U" "pl_$r"; P="pl_$r"; [ -d "$P/plan_only" ] && P="$P/plan_only"; rm -rf "$P/.git"; cp -r "$P/." plan/; echo "$r: فرع plan-only موجود، ملفات: $(find "$P" -name '*.json' | sed -E "s#^$P/##; s#/[^/]*\.json##" | sort | uniq -c | tr '\n' ' ')"
+              git clone -q --depth 1 -b plan-only "$U" "pl_$r"; P="pl_$r"; [ -d "$P/plan_only" ] && P="$P/plan_only"; rm -rf "pl_$r/.git"; cp -r "$P/." plan/; echo "$r: فرع plan-only موجود، ملفات: $(find "$P" -name '*.json' | sed -E "s#^$P/##; s#/[^/]*\.json##" | sort | uniq -c | tr '\n' ' ')"
             else echo "$r: لسه مفيش فرع plan-only. الفروع: $(GIT_TERMINAL_PROMPT=0 git ls-remote --heads "$U" 2>&1 | sed -E "s#https://[^ ]*@#https://#g; s#.*refs/heads/##" | tr "\n" " " | cut -c1-400 || true)"; fi
           done
-          if ! ls plan/hs/*/*.json >/dev/null 2>&1; then echo "لسه مفيش نواتج"; exit 0; fi
+          if ! ls plan/hs/*/*.json >/dev/null 2>&1; then
+            echo "الناتج بشكل مختلف - نسخة للمراجعة في الريبو الخاص"
+            X="https://x-access-token:${D}@github.com/dramralaa/treasure-exchange.git"
+            git clone -q --depth 1 --filter=blob:none --sparse "$X" ex; cd ex; C=to_3pi/v202_plan_only_2026-12-27/compare/raw; git sparse-checkout set --no-cone "/$C/"
+            mkdir -p "$C"; for r in doom-data doom-vera-data; do [ -d "../pl_$r" ] && git -C "../pl_$r" log -1 --format=%cI > "../$r.when" 2>/dev/null; tar cJf "$C/$r.tar.xz" -C .. "pl_$r"; done
+            git config user.name plan-compare; git config user.email plan-compare@users.noreply.github.com; git add "$C"; git commit -qm "plan-only raw copy" || exit 0
+            for i in 1 2 3 4; do git push -q "$X" HEAD:main && exit 0; sleep $((i*4)); git pull -q --rebase "$X" main; done; exit 1
+          fi
           git clone -q --depth 1 --filter=blob:none --sparse "https://x-access-token:${S}@github.com/3pi-company/doom-data.git" ours
           (cd ours && git sparse-checkout set --no-cone /data/sync_state/ /data/hungerstation_stock_sync_last_run.json /data/vera/hungerstation_stock_sync_last_run.json)
           X="https://x-access-token:${D}@github.com/dramralaa/treasure-exchange.git"
