@@ -7,7 +7,7 @@ on:
     inputs:
       mode:
         type: choice
-        options: [discover, inspect, validate, status, items, create, categories]
+        options: [discover, inspect, validate, status, items, create, categories, detail, remove]
         default: discover
       account:
         type: choice
@@ -27,6 +27,9 @@ on:
         default: '24'
       perf_filter:
         description: 'JSON لفلتر أداء العروض (items بس)'
+        default: ''
+      promo_ids:
+        description: 'أرقام عروض (detail/remove)'
         default: ''
       confirm:
         description: 'اكتب CREATE-ONE للإنشاء بس'
@@ -59,6 +62,7 @@ jobs:
           DISCOUNT: ${{ inputs.discount }}
           HOURS: ${{ inputs.hours }}
           CONFIRM: ${{ inputs.confirm }}
+          PROMO_IDS: ${{ inputs.promo_ids }}
           PERF_FILTER: ${{ inputs.perf_filter }}
           HS_PORTAL_USER: ${{ secrets.HS_PORTAL_USER }}
           HS_PORTAL_PASS: ${{ secrets.HS_PORTAL_PASS }}
