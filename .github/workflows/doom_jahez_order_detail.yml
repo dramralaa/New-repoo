@@ -1,10 +1,10 @@
-name: 🔎 [DOOM Jahez] فحص قراءة البلاغات (قراءة بس)
+name: 🔎 [DOOM Jahez] تفاصيل طلبات بأرقامها (قراءة بس)
 
 on:
   workflow_dispatch:
     inputs:
       order_id:
-        description: 'رقم طلب جاهز'
+        description: 'أرقام طلبات جاهز بفاصلة'
         required: true
       item_sku:
         description: 'كود صنف (اختياري) - لقراءة كائن الصنف الكامل'
@@ -31,21 +31,21 @@ jobs:
           JAHEZ_STORE_ID: ${{ secrets.JAHEZ_STORE_ID }}
           ORDER_ID: ${{ inputs.order_id }}
           ITEM_SKU: ${{ inputs.item_sku }}
-        run: python silent_run.py jahez_tickets_probe.py
+        run: python silent_run.py jahez_order_detail.py
       - name: Commit result
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
-          F=data/jahez_tickets_probe.json
+          F=data/jahez_order_detail.json
           [ -f "$F" ] || exit 0
           cp "$F" /tmp/p.json
           for i in 1 2 3 4 5; do
             timeout 60 git fetch -q origin main && git reset -q --hard origin/main
             cp /tmp/p.json "$F" && git add "$F"
             git diff --cached --quiet && exit 0
-            git commit -q -m "🔍 فحص بلاغات جاهز ${{ inputs.order_id }} (قراءة بس) [vercel skip]"
+            git commit -q -m "🔍 تفاصيل طلبات جاهز (قراءة بس) [vercel skip]"
             timeout 60 git push -q origin HEAD:main && exit 0
             sleep $((i * 3))
           done
