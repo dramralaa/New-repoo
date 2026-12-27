@@ -21,7 +21,7 @@ jobs:
             U="https://x-access-token:${S}@github.com/3pi-company/$r.git"
             if git ls-remote --exit-code "$U" refs/heads/plan-only >/dev/null 2>&1; then
               git clone -q --depth 1 -b plan-only "$U" "pl_$r"; P="pl_$r"; [ -d "$P/plan_only" ] && P="$P/plan_only"; rm -rf "$P/.git"; cp -r "$P/." plan/; echo "$r: فرع plan-only موجود، ملفات: $(find "$P" -name '*.json' | sed -E "s#^$P/##; s#/[^/]*\.json##" | sort | uniq -c | tr '\n' ' ')"
-            else echo "$r: لسه مفيش فرع plan-only. الفروع: $(git ls-remote --heads "$U" 2>/dev/null | sed "s#.*refs/heads/##" | tr "\n" " " || echo "القراءة فشلت")"; fi
+            else echo "$r: لسه مفيش فرع plan-only. الفروع: $(GIT_TERMINAL_PROMPT=0 git ls-remote --heads "$U" 2>&1 | sed -E "s#https://[^ ]*@#https://#g; s#.*refs/heads/##" | tr "\n" " " | cut -c1-400 || true)"; fi
           done
           if ! ls plan/hs/*/*.json >/dev/null 2>&1; then echo "لسه مفيش نواتج"; exit 0; fi
           git clone -q --depth 1 --filter=blob:none --sparse "https://x-access-token:${S}@github.com/3pi-company/doom-data.git" ours
