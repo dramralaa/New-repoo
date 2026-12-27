@@ -1,0 +1,33 @@
+name: "🔎 [JAHEZ] صفحات الشكاوى والتعويضات في كود البوابة (قراءة ملفات JS عامة)"
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import re, urllib.request, urllib.parse
+          B = 'https://portal-v2.pik.sa'
+          def get(u):
+              r = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'})
+              return urllib.request.urlopen(r, timeout=40).read().decode('utf-8', 'ignore')
+          html = get(B + '/portal/store/products')
+          seen, todo = {}, [urllib.parse.urljoin(B, x) for x in re.findall(r'(?:src|href)="([^"]+\.js[^"]*)"', html)]
+          print('scripts', len(todo))
+          while todo and len(seen) < 250:
+              u = todo.pop(0)
+              if u in seen: continue
+              try: seen[u] = get(u)
+              except Exception as e: seen[u] = ''; print('x', u[-50:], e); continue
+              for m in re.findall(r'["\'(]([\w./\-]+\.js)["\')]', seen[u]):
+                  n = urllib.parse.urljoin(u, m) if m.startswith(('.', '/')) else urllib.parse.urljoin(B, '/' + m)
+                  if n not in seen and n not in todo: todo.append(n)
+          print('files', len(seen), sum(map(len, seen.values())))
+          hits = {}
+          for u, s in seen.items():
+              for m in re.finditer(r'(?i)[`"\'/]([\w/${}.\-]*(?:complain|adjustment|ticket|dispute|claim|refund|transactions|feedback|review)[\w/${}.?=&\-]*)[`"\']', s):
+                  hits.setdefault(m.group(1)[:140], [u[-40:], s[max(0, m.start() - 110):m.end() + 110].replace('\n', ' ')])
+          print('hits', len(hits))
+          for k, (u, c) in sorted(hits.items()): print('\n#', k, '|', u, '\n  ', c)
+          PY
