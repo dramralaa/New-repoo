@@ -184,7 +184,13 @@ def boards(roots, tol=1.0):
         if not f.startswith("expected_"): continue
         n = f[9:-5]; act = next((q for q in (os.path.join(r, "data/transfer_tests/actual_%s.json" % n) for r in roots) if os.path.exists(q)), None)
         if not act: out[n] = {"status": "لسه مفيش actual"}; continue
-        try: rows = list(walk(json.load(open(os.path.join(exp, f), encoding="utf-8")), json.load(open(act, encoding="utf-8")), ""))
+        try:
+            e, c = json.load(open(os.path.join(exp, f), encoding="utf-8")), json.load(open(act, encoding="utf-8"))
+            if n == "d03_dec" and "by_pharmacist" not in c and c.get("rows"):   # شكل المكتب: صفوف
+                t = {}
+                for x in c["rows"]: t.setdefault(x["pharmacist"], {})[str(x["tier"]).split()[0]] = [x.get("sales"), x.get("commission")]
+                e = {"by_pharmacist": e["by_pharmacist"], "total": e["total"]}; c = {"by_pharmacist": t, "total": [round(sum(x.get(k) or 0 for x in c["rows"]), 2) for k in ("sales", "commission")]}
+            rows = list(walk(e, c, ""))
         except ValueError: out[n] = {"status": "مش JSON"}; continue
         out[n] = {"counts": dict(collections.Counter(s for _, s, _, _ in rows)), "examples": [[p, s, x, y] for p, s, x, y in rows if s != "مطابق"][:300]}
     return out
