@@ -203,6 +203,28 @@ jobs:
             CUR=$(date -u +%Y-%m); PREV=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)
             cpf data/pos_sales/$CUR.json $O/pos_sales/$CUR.json
             cpf data/pos_sales/$PREV.json $O/pos_sales/$PREV.json
+            # 27-12 (إعادة جولة أ): بنود فواتير دوم اللي ورديتها لسه مفتوحة (state=paid) في ملف منفصل، لأن pos_sales بيستبعدها لحد ما الوردية تتقفل
+            python3 - "$O/pos_sales/open_orders.json" <<'PYO' || echo "⚠️ ملف الفواتير المفتوحة فشل (مش بيوقف الدفع)"
+          import json, sys, datetime
+          S = json.load(open("src/data/rest_store/pos_store.json", encoding="utf-8")); P = json.load(open("src/data/products.json", encoding="utf-8"))
+          card = {str(p.get("id") or p.get("product_id")): float(p.get("cost_price") or 0) for p in P["products"]}
+          I = lambda v: v[0] if isinstance(v, (list, tuple)) else v
+          B = {1: 1, 8: 2, 9: 3, 10: 4}; now = datetime.datetime.utcnow() + datetime.timedelta(hours=3); cut = (now - datetime.timedelta(days=45)).strftime("%Y-%m-%d"); users = S.get("users") or {}; rows = []
+          for k, o in S["orders"].items():
+              if o.get("state") != "paid" or not o.get("date_order"): continue
+              d = (datetime.datetime.strptime(o["date_order"][:19].replace("T", " "), "%Y-%m-%d %H:%M:%S") + datetime.timedelta(hours=3)).strftime("%Y-%m-%d %H:%M:%S")
+              if d[:10] < cut: continue
+              L = []
+              for l in S["lines"].get(k) or []:
+                  pid = I(l.get("product_id")); c = l.get("cost_price"); est = c in (None, "")
+                  L.append({"product_id": pid, "qty": float(l.get("qty") or 0), "unit_price": float(l.get("price_unit") or 0), "net_subtotal": float(l.get("price_subtotal") or 0), "subtotal_incl": float(l.get("price_subtotal_incl") or 0),
+                            "cost_unit": card.get(str(pid), 0) if est else float(c), "cost_from_card": est, "commission_pct": float(l.get("pharmacist_commission") or 0), "commission": float(l.get("p_commission_total") or 0)})
+              rows.append({"order_id": o["id"], "date": d, "branch": "DOOM %s" % B.get(I(o.get("company_id")), 1), "pharmacist": ((users.get(str(I(o.get("user_id")))) or {}).get("name") or "System").split(" - ")[0],
+                           "total": float(o.get("amount_total") or 0), "tax": float(o.get("amount_tax") or 0), "lines": L})
+          rows.sort(key=lambda r: r["date"])
+          json.dump({"generated_at": now.strftime("%Y-%m-%d %H:%M:%S"), "store_last_run": S.get("last_run"), "count": len(rows), "orders": rows}, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
+          print("  + pos_sales/open_orders.json", len(rows), "orders,", sum(not r["lines"] for r in rows), "no lines")
+          PYO
             cpf data/jahez_reconciliation_detail.json $O/jahez_reconciliation_detail.json
             cpf data/hs_orders_recon.json $O/hs_orders_recon.json
             cpf data/vera_jahez_reconciliation.json $O/vera/jahez_reconciliation.json
