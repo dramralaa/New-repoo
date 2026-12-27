@@ -88,3 +88,10 @@ jobs:
         with:
           path: data/jahez_cache
           key: jahez-cache-${{ github.run_id }}
+      - name: حالة الدورة للمكتب (27-12، مؤقت لحد القطع - فشلها ما يأثرش على الدورة)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 1
+        env: { TK: "${{ secrets.CROSS_REPO_TOKEN }}" }
+        run: |
+          curl -sS -m 20 -o /dev/null -w '%{http_code}\n' -X POST -H "Authorization: Bearer $TK" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/c3pi_platform_parity.yml/dispatches" -d '{"ref":"main"}'

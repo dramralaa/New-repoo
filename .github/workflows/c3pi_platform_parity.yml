@@ -3,7 +3,6 @@ name: "🔎 [3PI] اختبار تطابق المنصات ببيانات المك
 # اللوج أعداد بس. التفاصيل في الريبو الخاص. يتشال بعد القطع.
 on:
   workflow_dispatch: {}
-  workflow_run: { workflows: ["🔁 [DOOM+VERA] دورة المنصات (لقطة → هنجر → جاهز)"], types: [completed] }   # حالة المزامنة توصل المكتب بعد كل دورة
   schedule:
     - cron: '43 * * * *'
 permissions: {}
