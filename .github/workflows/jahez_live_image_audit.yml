@@ -1,0 +1,27 @@
+name: "🖼️ [DOOM+VERA] مراجعة صور جاهز المعروضة من النسخة المحفوظة (صفر طلبات API، يدوي)"
+on: { workflow_dispatch: {} }
+permissions: {}
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+          sparse-checkout: jahez_live_image_audit.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/cache/restore@v4
+        with: { path: data/jahez_cache, key: "jahez-cache-none", restore-keys: "jahez-cache-" }
+      - run: pip install -q requests pillow
+      - env: { TK: "${{ secrets.CROSS_REPO_TOKEN }}" }
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 --filter=blob:none --no-checkout https://github.com/3pi-company/doom-product-images.git dpi
+          git -C dpi ls-tree -r --name-only HEAD | grep -E '^(by_juleb_code|vera_by_code)/' > tree.txt; wc -l < tree.txt
+          python3 jahez_live_image_audit.py
+          mkdir out; cp live_img/* out/; cd out; git init -q -b audit/live-images
+          git config user.name audit; git config user.email audit@users.noreply.github.com; git add .; git commit -qm "live image audit"
+          git push -qf "https://x-access-token:${TK}@github.com/dramralaa/juleb-daily-report.git" HEAD:refs/heads/audit/live-images
