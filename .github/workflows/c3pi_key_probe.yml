@@ -22,3 +22,7 @@ jobs:
             st(){ curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/3pi-company/machine/$1"; }
             echo "$k: expires=${exp:-none} repos=$cnt secrets_list=$(st actions/secrets) secrets_key=$(st actions/secrets/public-key)"
           done
+          export GH_TOKEN="$K_C3PI_DATA_TOKEN"
+          i=0; for r in customers doom-data doom-vera-data source-archive machine c0002-dashboard; do i=$((i+1))
+            for e in "" /contents /actions/runs?per_page=1 /issues?per_page=1 /pulls?per_page=1; do
+              printf '%s:%s=%s ' "r$i" "${e%%\?*}" "$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/3pi-company/$r$e")"; done; echo; done
