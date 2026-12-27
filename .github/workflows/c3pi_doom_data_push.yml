@@ -291,6 +291,10 @@ jobs:
             [ -f vr_store/data/vera_dash_pack.json ] && cp vr_store/data/vera_dash_pack.json $O/vera/dash_pack.json && echo "  + vera/dash_pack.json" || echo "  - ناقص: vera dash_pack"
             [ -f vr_store/data/vera_purchase_receipts.json ] && cp vr_store/data/vera_purchase_receipts.json $O/vera/purchase_receipts.json || true
             [ -f vr_store/data/vera_purchase_receipts.json ] || cpf data/rest_store/vera_purchase_receipts.json $O/vera/purchase_receipts.json
+            mkdir -p $O/doom_rules   # 27-12: قوايم القرارات كل ساعة مش مرة في اليوم
+            mkdir -p $O/vera/rules; for f in blocked_sale_codes rx_allowed_codes excluded_delivery_products jahez_keep_hidden jahez_hidden_duplicates jahez_hidden_antibiotics confirmed_card_groups name_links hs_manual_links jahez_manual_links hs_active_offers barcode_conflicts arabic_name_overrides; do cpf data/vera_$f.json $O/vera/rules/$f.json; done
+            for f in doom_hs_sku_links doom_jahez_only_allow doom_jahez_release_once doom_hs_max_qty_baseline hs_freeze hs_price_override_codes hungerstation_manual_hold_skus hs_max_qty_manual_doom hs_title_reviewed hungerstation_permanently_excluded_skus jahez_industries otc_medicine_allowlist platform_price_overrides price_watch_ignore product_decisions_master vat_overrides excluded_delivery_products vera_hs_max_qty_baseline; do cpf data/$f.json $O/doom_rules/$f.json; done
+            for f in category_tree resolved_categories; do cpf data/hungerstation_reference/$f.json $O/doom_rules/$f.json; done
           fi
           if [ "$MODE" = "daily" ]; then
             cp src/data/pos_sales/*.json $O/pos_sales/ 2>/dev/null || true
@@ -298,13 +302,10 @@ jobs:
             [ -f src/data/rest_store/batch_expiry_doom.json ] && cpf data/rest_store/batch_expiry_doom.json $O/batch_expiry_doom.json || cpf data/batch_expiry_doom.json $O/batch_expiry_doom.json
             cpf data/vera_products.json $O/vera/products.json
             # 27-12 (v196): قوايم قرارات منصات فيرا (منع/سماح/ربط/تكرار/عروض) اللي المزامنة بتقراها
-            mkdir -p $O/vera/rules; for f in blocked_sale_codes rx_allowed_codes excluded_delivery_products jahez_keep_hidden jahez_hidden_duplicates jahez_hidden_antibiotics confirmed_card_groups name_links hs_manual_links jahez_manual_links hs_active_offers barcode_conflicts arabic_name_overrides; do cpf data/vera_$f.json $O/vera/rules/$f.json; done
             # v51: الأرشيفات الكبيرة (profit_ratio_archive حوالي 8 ميجا، category_profitability_archive حوالي 4 ميجا) يوميًا بس
             for f in src/doom_trial_report/data_cache/*_archive.json; do cp "$f" $O/cache/ && echo "  + cache/$(basename $f)"; done
             # 27-12 (v199، استكمال النقل): قوايم قرارات منصات دوم اللي المزامنة بتقراها، وشجرة تصنيف هنجر، ومدخلات التقرير المالي الواقفة من 2 نوفمبر
-            mkdir -p $O/doom_rules $O/financial_inputs
-            for f in doom_hs_sku_links doom_jahez_only_allow doom_jahez_release_once doom_hs_max_qty_baseline hs_freeze hs_price_override_codes hungerstation_manual_hold_skus hs_max_qty_manual_doom hs_title_reviewed hungerstation_permanently_excluded_skus jahez_industries otc_medicine_allowlist platform_price_overrides price_watch_ignore product_decisions_master vat_overrides excluded_delivery_products vera_hs_max_qty_baseline; do cpf data/$f.json $O/doom_rules/$f.json; done
-            for f in category_tree resolved_categories; do cpf data/hungerstation_reference/$f.json $O/doom_rules/$f.json; done
+            mkdir -p $O/financial_inputs
             for f in scraps vendor_returns consignment_receipts; do cpf data/$f.json $O/financial_inputs/$f.json; done
             cpf doom_trial_report/data_cache/pareto_top50_medicines.json $O/cache/pareto_top50_medicines.json
             cpf doom_trial_report/wasfaty_items.json $O/wasfaty_items.json
@@ -517,7 +518,7 @@ jobs:
             echo "::error::الدفع لـdoom-data اترفض (غالبًا C3PI_DATA_TOKEN ماعندوش Contents: write على 3pi-company/doom-data)"; exit 1
           else
             git clone -q --depth 1 --filter=blob:none --sparse "$URL" dst
-            cd dst && git sparse-checkout set --no-cone /_office/ /data/sync_state/ /data/live/ /data/vera/ /data/pos_sales/ /data/cache/ /data/health/ /data/juleb_reports/ /data/delta/ /data/hs_campaigns/ /data/financial/ /data/shifty_export/ /data/transfer_tests/ /data/*.json
+            cd dst && git sparse-checkout set --no-cone /_office/ /data/sync_state/ /data/live/ /data/doom_rules/ /data/vera/ /data/pos_sales/ /data/cache/ /data/health/ /data/juleb_reports/ /data/delta/ /data/hs_campaigns/ /data/financial/ /data/shifty_export/ /data/transfer_tests/ /data/*.json
             python3 ../src_nrw/c3pi_office_handoff.py . ../out || true
             rsync -a ../out/ ./
             git add -A
