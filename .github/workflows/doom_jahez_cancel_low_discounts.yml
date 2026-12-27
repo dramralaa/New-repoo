@@ -9,6 +9,9 @@ on:
       min_pct:
         description: 'الحد الأدنى للنسبة %'
         default: '5'
+      codes:
+        description: 'أكواد يتلغى عرضها مهما كانت النسبة (بفاصلة)'
+        default: ''
 
 jobs:
   cancel:
@@ -30,6 +33,7 @@ jobs:
           JAHEZ_STORE_ID: ${{ secrets.JAHEZ_STORE_ID }}
           DRY: ${{ inputs.dry }}
           MIN_PCT: ${{ inputs.min_pct }}
+          CODES: ${{ inputs.codes }}
         run: python jahez_cancel_low_discounts.py
       - name: Commit result
         run: |
