@@ -50,6 +50,18 @@ jobs:
           t = lambda f: json.load(open(f, encoding="utf-8")).get("generated_at")
           g = sys.argv[1]; d = json.load(open(g + "/latest.json", encoding="utf-8"))
           d["stock_at"] = {"ours_doom": t("jdr/data/stock_balance_web.json"), "office_doom": t("s2/stock_balance.json"), "ours_vera": t("jdr/data/vera_stock_balance.json"), "office_vera": t("s2/vera_stock_balance.json")}
+          # كارت كل صنف سعره مختلف: عندنا وعند المكتب (سعر/ضريبة/تاريخ تعديل)
+          cards = lambda f: {str(p.get("code")): {x: p.get(x) for x in ("id", "sale_price", "has_sale_vat", "write_date", "active")} for p in json.load(open(f, encoding="utf-8"))["products"]}
+          vo, vf = cards("jdr/data/vera_products.json"), cards("s2/vera_products.json"); dd, df = cards("jdr/data/products.json"), cards("s2/products.json")
+          vera = ("hs 149439", "hs 174067", "jahez vera"); d["price_cards"] = {}
+          for k, v in d["platforms"].items():
+              for q in v.get("diff") or {}:
+                  if "price" in q: c = q.split("|")[0]; d["price_cards"][("vera " if k in vera else "doom ") + c] = [(vo if k in vera else dd).get(c), (vf if k in vera else df).get(c)]
+          for n, x, y in (("vera", vo, vf), ("doom", dd, df)):
+              z = [c for c in set(x) & set(y) if x[c]["sale_price"] != y[c]["sale_price"] or x[c]["has_sale_vat"] != y[c]["has_sale_vat"]]
+              d["cards_" + n] = {"ours": len(x), "office": len(y), "only_ours": sorted(set(x) - set(y))[:50], "only_office": sorted(set(y) - set(x))[:50], "price_or_tax_diff": {c: [x[c], y[c]] for c in z[:300]}, "diff_n": len(z)}
+              print("كروت", n, len(x), len(y), "سعر/ضريبة مختلف:", len(z))
+          d["products_at"] = {"ours_vera": t("jdr/data/vera_products.json"), "office_vera": t("s2/vera_products.json"), "ours_doom": t("jdr/data/products.json"), "office_doom": t("s2/products.json")}; print(d["products_at"])
           d["files_read"] = json.load(open("o2/status.json", encoding="utf-8"))["files_read"]
           json.dump(d, open(g + "/latest.json", "w", encoding="utf-8"), ensure_ascii=False)
           print(d["stock_at"]); h = {k: d[k] for k in ("at_utc", "stock_at")}; h["platforms"] = {k: {a: b for a, b in v.items() if a != "diff"} for k, v in d["platforms"].items()}
