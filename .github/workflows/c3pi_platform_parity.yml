@@ -22,6 +22,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*.py
+            /scripts/platform_cycle.sh
             /data/*.json
             /data/hs_catalog_cache/
       - uses: actions/setup-python@v5
@@ -78,6 +79,8 @@ jobs:
           (cd ex; git config user.name platform-parity; git config user.email platform-parity@users.noreply.github.com; git add to_3pi; git commit -qm "v205: platform parity"; for i in 1 2 3 4; do git push -q "$X" HEAD:main && break; sleep $((i*4)); git pull -q --rebase "$X" main; done)
           # نسخة كتالوج جاهز للمكتب (نفس فكرة sync_state/hs_catalog_cache)، عشان دورته التجريبية ما تقراش من المنصة
           mkdir -p off/data/sync_state/jahez_cache; cp jc/*.json off/data/sync_state/jahez_cache/
+          # بصمة كل ملف كود عندنا، عشان المكتب يكتشف أي نسخة قديمة عنده لوحده
+          python3 -c "import hashlib,glob,json,time;json.dump({'at_utc':time.strftime('%FT%TZ',time.gmtime()),'sha256':{f[4:]:hashlib.sha256(open(f,'rb').read()).hexdigest() for f in sorted(glob.glob('jdr/*.py')+glob.glob('jdr/scripts/*.sh'))}},open('off/data/sync_state/code_hashes.json','w'),indent=0)"; echo "بصمات كود: $(grep -c '": "' off/data/sync_state/code_hashes.json)"
           python3 -c "import json,glob,time;[print('كتالوج جاهز',f[-9:-5],len(d['items']),'قراءة كاملة',time.strftime('%H:%M UTC',time.gmtime(float(d['fetched_at'])))) for f in sorted(glob.glob('jc/*.json')) for d in [json.load(open(f))] if isinstance(d,dict) and 'items' in d]"
           mkdir -p off/data/sync_state/runs; for f in jahez_sync vera_jahez_sync hungerstation_stock_sync_last_run vera_hungerstation_stock_sync_last_run doom_jahez_tax_fix vera_jahez_tax_fix; do cp "jdr/data/$f.json" off/data/sync_state/runs/; done
           # آخر 6 دورات: الرصيد والكتالوج والنتيجة بتاعة كل دورة، عشان المكتب يعيد أي دورة بمدخلاتها
