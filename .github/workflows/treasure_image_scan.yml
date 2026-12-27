@@ -1,0 +1,35 @@
+name: "🖼️ فحص آلي لصور الكنز (قراءة بس، يدوي)"
+# مش بيغير ولا بيمسح أي صورة. النتيجة في الريبو الخاص، واللوج أعداد بس.
+on:
+  workflow_dispatch:
+    inputs:
+      parts: { description: 'أجزاء لكل ريبو', default: '6' }
+permissions: {}
+concurrency: { group: treasure-image-scan, cancel-in-progress: false }
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    outputs: { m: "${{ steps.m.outputs.m }}" }
+    steps:
+      - id: m
+        env: { N: "${{ inputs.parts }}" }
+        run: python3 -c "import json,os;n=int(os.environ['N']);print('m='+json.dumps({'include':[{'r':r,'k':k} for k in range(n) for r in range(5)]}))" >> "$GITHUB_OUTPUT"
+  scan:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, max-parallel: 10, matrix: "${{ fromJson(needs.prep.outputs.m) }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool, sparse-checkout-cone-mode: false, sparse-checkout: /treasure_image_scan.py }
+      - uses: actions/checkout@v4
+        with: { repository: "dramralaa/treasure-img-${{ matrix.r }}", token: "${{ secrets.CROSS_REPO_TOKEN }}", path: t }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-ara >/dev/null && pip -q install pillow numpy pytesseract
+      - env: { OMP_THREAD_LIMIT: '1' }
+        run: python3 tool/treasure_image_scan.py t/img ${{ matrix.k }} ${{ inputs.parts }} r${{ matrix.r }}_${{ matrix.k }}.json.gz
+      - env: { D: "${{ secrets.CROSS_REPO_TOKEN }}" }
+        run: |
+          X="https://x-access-token:${D}@github.com/dramralaa/treasure-exchange.git"; P=to_3pi/v207_image_audit_2026-12-27/scan
+          git clone -q --depth 1 --filter=blob:none --sparse "$X" ex; cd ex; git sparse-checkout set --no-cone "/$P/"; mkdir -p $P; cp ../r*.json.gz $P/
+          git config user.name image-scan; git config user.email image-scan@users.noreply.github.com; git add $P; git commit -qm "image scan ${{ matrix.r }}/${{ matrix.k }}"
+          for i in 1 2 3 4 5 6 7 8; do git push -q "$X" HEAD:main && exit 0; sleep $((i*3+RANDOM%6)); git pull -q --rebase "$X" main; done; exit 1
