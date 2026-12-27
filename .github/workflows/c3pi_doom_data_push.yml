@@ -57,6 +57,7 @@ jobs:
           sparse-checkout: |
             /c3pi_split_health.py
             /data/hs_campaigns/
+            /data/hs_catalog_cache/*.json
             /data/live/
             /data/pos_sales/
             /data/rest_store/batch_expiry_doom.json
@@ -227,6 +228,8 @@ jobs:
           PYO
             cpf data/jahez_reconciliation_detail.json $O/jahez_reconciliation_detail.json
             cpf data/hs_orders_recon.json $O/hs_orders_recon.json
+            # 27-12 (v202): نسخة كتالوج هنجر المحفوظة عشان تجربة plan-only عند المكتب تبدأ من نفس الحالة من غير قراءة كاملة. تتشال بعد القطع
+            mkdir -p $O/sync_state/hs_catalog_cache; for f in src/data/hs_catalog_cache/[0-9]*.json; do [ -f "$f" ] && cp "$f" $O/sync_state/hs_catalog_cache/; done; echo "  + sync_state ($(ls $O/sync_state/hs_catalog_cache | wc -l) فرع)"
             cpf data/vera_jahez_reconciliation.json $O/vera/jahez_reconciliation.json
             cpf data/vera_monthly_sales_2026.json $O/vera/monthly_sales_2026.json
             cpf doom_trial_report/data_cache/purchase_receipts.json $O/cache/purchase_receipts.json
@@ -492,7 +495,7 @@ jobs:
             echo "::error::الدفع لـdoom-data اترفض (غالبًا C3PI_DATA_TOKEN ماعندوش Contents: write على 3pi-company/doom-data)"; exit 1
           else
             git clone -q --depth 1 --filter=blob:none --sparse "$URL" dst
-            cd dst && git sparse-checkout set --no-cone /_office/ /data/live/ /data/vera/ /data/pos_sales/ /data/cache/ /data/health/ /data/juleb_reports/ /data/delta/ /data/hs_campaigns/ /data/financial/ /data/shifty_export/ /data/transfer_tests/ /data/*.json
+            cd dst && git sparse-checkout set --no-cone /_office/ /data/sync_state/ /data/live/ /data/vera/ /data/pos_sales/ /data/cache/ /data/health/ /data/juleb_reports/ /data/delta/ /data/hs_campaigns/ /data/financial/ /data/shifty_export/ /data/transfer_tests/ /data/*.json
             python3 ../src_nrw/c3pi_office_handoff.py . ../out || true
             rsync -a ../out/ ./
             git add -A
