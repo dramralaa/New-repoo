@@ -453,6 +453,14 @@ jobs:
             echo "$r → HTTP $code · $(python3 -c "import json;d=json.load(open('/tmp/r.json'));print('perm',d.get('permissions'),'| msg',d.get('message'))" 2>/dev/null)"
           done
           code=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $T" https://api.github.com/user); echo "/user → HTTP $code"
+      - name: أداة التسليم للمكتب (27-12)
+        if: steps.m.outputs.go == '1'
+        uses: actions/checkout@v4
+        with:
+          path: src_nrw
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /c3pi_office_handoff.py
       - name: Push (commit واحد مجمّع)
         if: steps.m.outputs.go == '1'
         env:
@@ -465,18 +473,27 @@ jobs:
           if [ "$MODE" != "daily" ] && ! git ls-remote --exit-code "$URL" main >/dev/null 2>&1; then echo "ℹ️ الريبو فاضي - أول دفع كامل"; MODE=daily; fi
           if [ "$MODE" = "daily" ]; then
             # إعادة ضبط التاريخ: commit يتيم واحد فيه الحالة الكاملة (الملفات اللي مش من الدفع ده بتفضل لو موجودة في الريبو)
-            git clone -q --depth 1 "$URL" dst 2>/dev/null || { mkdir dst; git -C dst init -q -b main; }
-            mkdir -p keep && rsync -a --exclude .git dst/ keep/ 2>/dev/null || true
-            rm -rf dst && mkdir dst && cd dst && git init -q -b main
-            rsync -a ../keep/ ./ 2>/dev/null || true
-            rsync -a ../out/ ./
-            for d in shifty_private shifty_export doom_rules financial_inputs transfer_tests rest_store financial vera/rules; do echo "محفوظ: $d $(find data/$d -type f 2>/dev/null | wc -l)"; done
-            git add -A && git commit -q -m "daily snapshot $(date -u +%FT%TZ)"
-            for i in 1 2 3; do git push -q --force "$URL" main && echo "✅ daily (force, history reset)" && exit 0; sleep 10; done
+            # 27-12: --force-with-lease عشان ما نمسحش commit المكتب لو دفع في نفس اللحظة؛ ولو حصل نعيد من الأول
+            W=$PWD
+            for i in 1 2 3; do
+              cd "$W"; rm -rf dst keep
+              git clone -q --depth 1 "$URL" dst 2>/dev/null || { mkdir dst; git -C dst init -q -b main; }
+              SHA=$(git -C dst rev-parse -q --verify HEAD || true)
+              mkdir -p keep && rsync -a --exclude .git dst/ keep/ 2>/dev/null || true
+              rm -rf dst && mkdir dst && cd dst && git init -q -b main
+              rsync -a ../keep/ ./ 2>/dev/null || true
+              python3 ../src_nrw/c3pi_office_handoff.py . ../out || true
+              rsync -a ../out/ ./
+              for d in shifty_private shifty_export doom_rules financial_inputs transfer_tests rest_store financial vera/rules; do echo "محفوظ: $d $(find data/$d -type f 2>/dev/null | wc -l)"; done
+              git add -A && git commit -q -m "daily snapshot $(date -u +%FT%TZ)"
+              git push -q --force-with-lease="main:$SHA" "$URL" main && echo "✅ daily (history reset)" && exit 0
+              sleep 10
+            done
             echo "::error::الدفع لـdoom-data اترفض (غالبًا C3PI_DATA_TOKEN ماعندوش Contents: write على 3pi-company/doom-data)"; exit 1
           else
             git clone -q --depth 1 --filter=blob:none --sparse "$URL" dst
-            cd dst && git sparse-checkout set --no-cone /data/live/ /data/vera/ /data/pos_sales/ /data/cache/ /data/health/ /data/juleb_reports/ /data/delta/ /data/hs_campaigns/ /data/financial/ /data/shifty_export/ /data/transfer_tests/ /data/*.json
+            cd dst && git sparse-checkout set --no-cone /_office/ /data/live/ /data/vera/ /data/pos_sales/ /data/cache/ /data/health/ /data/juleb_reports/ /data/delta/ /data/hs_campaigns/ /data/financial/ /data/shifty_export/ /data/transfer_tests/ /data/*.json
+            python3 ../src_nrw/c3pi_office_handoff.py . ../out || true
             rsync -a ../out/ ./
             git add -A
             if git diff --cached --quiet; then echo "ℹ️ مفيش تغيير"; exit 0; fi
