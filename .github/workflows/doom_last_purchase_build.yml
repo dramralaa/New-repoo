@@ -45,7 +45,8 @@ jobs:
               cp /tmp/lp.json "$F"
               # generated_at يتغير كل تشغيلة: لا نعمل commit إلا لو تغيّرت الأصناف فعلًا
               if git diff --quiet -- "$F"; then break; fi
-              python3 - <<'PY'
+              # الشرط جوه if: التشغيل بـ bash -e كان بيوقف الخطوة لما البيانات تتغير (عطل 9-27 ديسمبر)
+              if python3 - <<'PY'
           import json, subprocess
           F = "doom_trial_report/data_cache/last_purchase_by_product.json"
           old = subprocess.run(["git", "show", "HEAD:" + F], capture_output=True, text=True)
@@ -56,7 +57,7 @@ jobs:
               same = False
           raise SystemExit(0 if same else 1)
           PY
-              if [ $? -eq 0 ]; then git checkout -q -- "$F"; break; fi
+              then git checkout -q -- "$F"; break; fi
               git add "$F"
               git commit -q -m "🧾 آخر سعر شراء لكل صنف [vercel skip] [skip ci]"
               timeout 60 git push -q origin HEAD:"$B" && break

@@ -45,7 +45,8 @@ jobs:
               { timeout 120 git fetch -q origin "$B" && git reset -q --hard FETCH_HEAD; } || { sleep $((i * 5)); continue; }
               cp /tmp/vh/*.json $D/
               # generated_at يتغير كل تشغيلة: لا نعمل commit إلا لو تغيّر المحتوى فعلًا
-              python3 - <<'PY'
+              # الشرط جوه if: التشغيل بـ bash -e كان بيوقف الخطوة لما البيانات تتغير (عطل 9-27 ديسمبر)
+              if python3 - <<'PY'
           import json, subprocess, glob, os
           D = "doom_trial_report/data_cache/"
           changed = False
@@ -64,7 +65,7 @@ jobs:
                   subprocess.run(["git", "checkout", "-q", "--", p])
           raise SystemExit(0 if not changed else 1)
           PY
-              if [ $? -eq 0 ]; then break; fi
+              then break; fi
               git add $D/vendor_history_by_product.json
               git commit -q -m "🏭 تاريخ الموردين لكل صنف [vercel skip] [skip ci]"
               timeout 60 git push -q origin HEAD:"$B" && break
