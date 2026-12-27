@@ -27,12 +27,12 @@ jobs:
           for page in 1 2 3 4 5 6; do
             ids=$(gh api "repos/${{ github.repository }}/actions/runs?per_page=100&status=success&created=<$LCUT" --jq '.workflow_runs[].id')
             [ -z "$ids" ] && break
-            echo "$ids" | xargs -P 4 -I{} sh -c 'gh api -X DELETE repos/${{ github.repository }}/actions/runs/{}/logs >/dev/null 2>&1'
+            echo "$ids" | xargs -P 4 -I{} sh -c 'gh api -X DELETE repos/${{ github.repository }}/actions/runs/{}/logs >/dev/null 2>&1' || echo "صفحة $page: بعض السجلات ما اتمسحتش (غالبا ممسوحة قبل كده)"
           done
           CUT=$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)
           for page in 1 2 3 4 5 6; do
             ids=$(gh api "repos/${{ github.repository }}/actions/runs?per_page=100&status=completed&created=<$CUT" --jq '.workflow_runs[].id')
             [ -z "$ids" ] && break
-            echo "$ids" | xargs -P 4 -I{} sh -c 'gh api -X DELETE repos/${{ github.repository }}/actions/runs/{} >/dev/null 2>&1'
+            echo "$ids" | xargs -P 4 -I{} sh -c 'gh api -X DELETE repos/${{ github.repository }}/actions/runs/{} >/dev/null 2>&1' || echo "صفحة $page: بعض السجلات ما اتمسحتش (غالبا ممسوحة قبل كده)"
           done
           echo "تم"
