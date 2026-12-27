@@ -1,0 +1,24 @@
+name: "🔎 [3PI] تعرّف على المفاتيح (قراءة بس)"
+# بيطبع أرقام وحالات بس: مفيش قيم ولا أسماء ريبوهات.
+on: { workflow_dispatch: {} }
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      K_C3PI_DATA_TOKEN: ${{ secrets.C3PI_DATA_TOKEN }}
+      K_CROSS_REPO_TOKEN: ${{ secrets.CROSS_REPO_TOKEN }}
+      K_VERA_PUSH_TOKEN: ${{ secrets.VERA_PUSH_TOKEN }}
+      K_MIGRATE_TOKEN: ${{ secrets.MIGRATE_TOKEN }}
+    steps:
+      - run: |
+          set +e
+          for k in C3PI_DATA_TOKEN CROSS_REPO_TOKEN VERA_PUSH_TOKEN MIGRATE_TOKEN; do
+            n="K_$k"; export GH_TOKEN="${!n}"
+            [ -n "$GH_TOKEN" ] || { echo "$k: فاضي"; continue; }
+            exp=$(curl -sS -D- -o /dev/null -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/user | tr -d '\r' | grep -i '^github-authentication-token-expiration:' | cut -d' ' -f2)
+            cnt=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/user/repos?per_page=100" | jq -r 'if type=="array" then "\(map(select(.owner.login=="3pi-company"))|length) company (\(map(select(.owner.login=="3pi-company" and .private))|length) private), \(map(select(.owner.login!="3pi-company"))|length) other" else "err" end')
+            st(){ curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/3pi-company/machine/$1"; }
+            echo "$k: expires=${exp:-none} repos=$cnt secrets_list=$(st actions/secrets) secrets_key=$(st actions/secrets/public-key)"
+          done
