@@ -77,6 +77,8 @@ jobs:
             /data/hs_freeze.json
             /data/hs_price_override_codes.json
             /data/hungerstation_manual_hold_skus.json
+            /data/hs_max_qty_manual_doom.json
+            /data/hs_title_reviewed.json
             /data/hungerstation_permanently_excluded_skus.json
             /data/jahez_industries.json
             /data/otc_medicine_allowlist.json
@@ -301,7 +303,7 @@ jobs:
             for f in src/doom_trial_report/data_cache/*_archive.json; do cp "$f" $O/cache/ && echo "  + cache/$(basename $f)"; done
             # 27-12 (v199، استكمال النقل): قوايم قرارات منصات دوم اللي المزامنة بتقراها، وشجرة تصنيف هنجر، ومدخلات التقرير المالي الواقفة من 2 نوفمبر
             mkdir -p $O/doom_rules $O/financial_inputs
-            for f in doom_hs_sku_links doom_jahez_only_allow doom_jahez_release_once doom_hs_max_qty_baseline hs_freeze hs_price_override_codes hungerstation_manual_hold_skus hungerstation_permanently_excluded_skus jahez_industries otc_medicine_allowlist platform_price_overrides price_watch_ignore product_decisions_master vat_overrides excluded_delivery_products vera_hs_max_qty_baseline; do cpf data/$f.json $O/doom_rules/$f.json; done
+            for f in doom_hs_sku_links doom_jahez_only_allow doom_jahez_release_once doom_hs_max_qty_baseline hs_freeze hs_price_override_codes hungerstation_manual_hold_skus hs_max_qty_manual_doom hs_title_reviewed hungerstation_permanently_excluded_skus jahez_industries otc_medicine_allowlist platform_price_overrides price_watch_ignore product_decisions_master vat_overrides excluded_delivery_products vera_hs_max_qty_baseline; do cpf data/$f.json $O/doom_rules/$f.json; done
             for f in category_tree resolved_categories; do cpf data/hungerstation_reference/$f.json $O/doom_rules/$f.json; done
             for f in scraps vendor_returns consignment_receipts; do cpf data/$f.json $O/financial_inputs/$f.json; done
             cpf doom_trial_report/data_cache/pareto_top50_medicines.json $O/cache/pareto_top50_medicines.json
