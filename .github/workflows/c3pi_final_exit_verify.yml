@@ -1,0 +1,45 @@
+# 🔎 27 ديسمبر 2026: فحص مستقل للأرشيف النهائي (بينزّله تاني ويقارن كل ملف بالبصمة وبشجرة الريبو الأصلي). يدوي بس، وصفر طلبات للمنصات.
+name: 🔎 [3PI] فحص الأرشيف النهائي
+
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: 'JSON list'
+        default: '["code","data","exchange","misc","img0","img1","img2","img3","img4"]'
+      tag:
+        default: 'final-exit-2026-12-27'
+
+concurrency:
+  group: c3pi-final-exit-verify
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        part: ${{ fromJSON(inputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+          sparse-checkout: |
+            exit_archive.py
+            exit_verify.py
+          sparse-checkout-cone-mode: false
+      - run: pip install -q requests
+      - name: Download and verify
+        env:
+          PYTHONUNBUFFERED: '1'
+          PART: ${{ matrix.part }}
+          TAG: ${{ inputs.tag }}
+          GH_T: ${{ secrets.CROSS_REPO_TOKEN }}
+          VERA_T: ${{ secrets.VERA_PUSH_TOKEN }}
+          C3PI_T: ${{ secrets.C3PI_DATA_TOKEN }}
+        run: python3 exit_verify.py "$PART"
