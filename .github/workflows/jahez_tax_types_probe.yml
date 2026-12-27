@@ -1,0 +1,36 @@
+name: "🔎 [JAHEZ] أنواع الضريبة وإعداد المتجر (قراءة فقط)"
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: pip install requests pytz
+      - name: Read
+        env:
+          JAHEZ_TOKEN: ${{ secrets.JAHEZ_TOKEN }}
+          JAHEZ_STORE_ID: ${{ secrets.JAHEZ_STORE_ID }}
+        run: python jahez_tax_types_probe.py
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${{ secrets.CROSS_REPO_TOKEN }}@github.com/dramralaa/juleb-daily-report.git
+          cp data/jahez_tax_types_probe.json /tmp/r.json
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp /tmp/r.json data/jahez_tax_types_probe.json
+            git add data/jahez_tax_types_probe.json
+            git diff --cached --quiet && exit 0
+            git commit -q -m "🔎 أنواع الضريبة على جاهز [vercel skip]"
+            git push origin HEAD:main && exit 0
+            sleep $((i * 3))
+          done
