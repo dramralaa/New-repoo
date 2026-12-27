@@ -78,7 +78,7 @@ jobs:
           (cd ex; git config user.name platform-parity; git config user.email platform-parity@users.noreply.github.com; git add to_3pi; git commit -qm "v205: platform parity"; for i in 1 2 3 4; do git push -q "$X" HEAD:main && break; sleep $((i*4)); git pull -q --rebase "$X" main; done)
           # نسخة كتالوج جاهز للمكتب (نفس فكرة sync_state/hs_catalog_cache)، عشان دورته التجريبية ما تقراش من المنصة
           mkdir -p off/data/sync_state/jahez_cache; cp jc/*.json off/data/sync_state/jahez_cache/
-          mkdir -p off/data/sync_state/runs; for f in jahez_sync vera_jahez_sync hungerstation_stock_sync_last_run vera_hungerstation_stock_sync_last_run; do cp "jdr/data/$f.json" off/data/sync_state/runs/; done
+          mkdir -p off/data/sync_state/runs; for f in jahez_sync vera_jahez_sync hungerstation_stock_sync_last_run vera_hungerstation_stock_sync_last_run doom_jahez_tax_fix vera_jahez_tax_fix; do cp "jdr/data/$f.json" off/data/sync_state/runs/; done
           # آخر 6 دورات: الرصيد والكتالوج والنتيجة بتاعة كل دورة، عشان المكتب يعيد أي دورة بمدخلاتها
           C=$(python3 -c "import json;print(json.load(open('jdr/data/hungerstation_stock_sync_last_run.json'))['synced_at'][:19].replace(':','').replace('-',''))"); H=off/data/sync_state/cycles; mkdir -p $H
           if [ ! -f "$H/$C.tar.xz" ]; then (cd jdr/data && tar cJf "$W/$H/$C.tar.xz" hungerstation_stock_sync_last_run.json vera_hungerstation_stock_sync_last_run.json jahez_sync.json vera_jahez_sync.json stock_balance_web.json vera_stock_balance.json hs_catalog_cache/[0-9]*.json); fi
