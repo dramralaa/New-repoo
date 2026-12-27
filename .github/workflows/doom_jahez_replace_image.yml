@@ -14,6 +14,10 @@ on:
         description: 'اختياري: رابط صورة هنجر لصنف واحد'
         required: false
         default: ''
+      image_src:
+        description: 'treasure = من خريطة data/jahez_image_fix_map.json'
+        required: false
+        default: ''
 
 concurrency:
   group: platform-cycle
@@ -43,6 +47,7 @@ jobs:
           CODES: ${{ inputs.codes }}
           STORE: ${{ inputs.store }}
           IMAGE_URL: ${{ inputs.image_url }}
+          IMAGE_SRC: ${{ inputs.image_src }}
         run: python3 silent_run.py doom_jahez_replace_image.py
       - name: Commit result
         if: always()
