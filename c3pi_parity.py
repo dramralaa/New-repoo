@@ -21,12 +21,17 @@ def same(a, b):
     return a == b
 
 class Cmp:
-    def __init__(s, cut): s.cut, s.eq, s.real, s.time, s.sum, s.ex = cut, 0, 0, 0, {}, []
+    def __init__(s, cut): s.cut, s.eq, s.real, s.time, s.sum, s.ex, s.cols, s.tot = cut, 0, 0, 0, {}, [], {}, {}
     def put(s, path, a, b, late):
         if late: s.time += 1; return
         s.real += 1; g = re.sub(r"\[[^]]*\]", "[]", re.sub(r"\d{4}-\d\d(-\d\d)?", "D", path)); c = s.sum.setdefault(g, [0, 0.0]); c[0] += 1
         if num(a) and num(b): c[1] = round(c[1] + b - a, 2)
         if len(s.ex) < 400: s.ex.append([path, str(a)[:120], str(b)[:120]])
+    def sums(s, p, a, b):
+        t = {}
+        for k in {k for r in a[:200] + b[:200] for k, v in r.items() if num(v)}:
+            x, y = (round(sum(r[k] for r in L if num(r.get(k))), 2) for L in (a, b)); t[k] = [x, y]
+        s.tot[p] = {"rows": [len(a), len(b)], "sums": t}
     def late(s, *rs):
         if not s.cut: return False
         for r in rs:
@@ -34,6 +39,8 @@ class Cmp:
                 for k in TS:
                     t = when(r.get(k))
                     if t and t >= s.cut: return True
+                t = when(r.get("date"))
+                if t and t >= s.cut: return True
                 d = str(r.get("date") or "")
                 if len(d) == 10 and d >= s.cut.strftime("%Y-%m-%d"): return True
         return False
@@ -63,6 +70,12 @@ class Cmp:
                         if x is None or y is None: s.put(q, "∅" if x is None else json.dumps(x, ensure_ascii=False), "∅" if y is None else json.dumps(y, ensure_ascii=False), late or s.late(x, y))
                         else: s.run(x, y, q, late)
                     return
+            if a and b and all(isinstance(r, dict) for r in rows):
+                ka, kb = set().union(*a), set().union(*b)
+                if ka != kb: s.cols[p] = {"ours_only": sorted(ka - kb), "office_only": sorted(kb - ka)}
+                com = ka & kb; rnd = lambda r: {k: round(v, 2) if isinstance(v, float) else v for k, v in r.items() if k in com}
+                a, b = [rnd(r) for r in a], [rnd(r) for r in b]
+                s.sums(p, a, b)
             f = lambda r: json.dumps(r, ensure_ascii=False, sort_keys=True)
             ca, cb = collections.Counter(map(f, a)), collections.Counter(map(f, b)); s.eq += sum((ca & cb).values())
             for L, w in ((ca - cb, 0), (cb - ca, 1)):
@@ -77,19 +90,64 @@ def gen(d):
     v = d.get("orders_synced_at") or d.get("generated_at") or d.get("built_at"); t = when(v)
     return t + datetime.timedelta(hours=3) if t and re.search(r"(Z|\+00:00)$", str(v)) else t
 
+def alias(ours, off):
+    """المكتب بيكتب «DOOM Manager» مكان اسم المدير (إخفاء هوية مقصود). بنستنتج الاسم من الملفات عشان ما يتكتبش في كود عام."""
+    try: a, b = ({x["id"]: x.get("config") or "" for x in json.load(open(os.path.join(r, "data/doom_shifts.json"), encoding="utf-8"))["shifts"]} for r in (ours, off))
+    except Exception: return None
+    for k, v in b.items():
+        m = re.search(r"\((.+)\)", a.get(k, ""))
+        if "(DOOM Manager)" in v and m and m[1] != "DOOM Manager": return m[1]
+
+def sales(ours, off, al):
+    """كل فاتورة ديسمبر ببنودها (pos_sales + open_orders) عندنا وعندهم: الصافي والتكلفة والكمية والعمولة والفرع والصيدلي."""
+    S = []; cut = None
+    for r in (ours, off):
+        O = {}; J = lambda f: json.loads(open(os.path.join(r, f), encoding="utf-8").read().replace(al or "\0", "DOOM Manager"))
+        d = J("data/pos_sales/2026-12.json"); o = J("data/pos_sales/open_orders.json"); g = min(x for x in (gen(d), gen(o)) if x); cut = min(cut or g, g)
+        def add(oid, l, dt, br, ph):
+            x = O.setdefault(int(oid), {"date": dt, "branch": br, "ph": ph, "net": 0.0, "cost": 0.0, "qty": 0.0, "comm": 0.0})
+            x["net"] += l.get("net_subtotal") or 0; x["qty"] += l.get("qty") or 0; x["cost"] += (l.get("qty") or 0) * (l.get("cost_unit") or 0); x["comm"] += l.get("commission") or 0
+        for l in d["lines"]: add(l["order_id"], l, l["date"], l["branch"], l["pharmacist"])
+        have = set(O)
+        for q in o["orders"]:
+            if int(q["order_id"]) in have: continue
+            for l in q.get("lines") or []: add(q["order_id"], l, q["date"], q["branch"], q["pharmacist"])
+        S.append(O)
+    cut -= datetime.timedelta(minutes=5); a, b = ({k: v for k, v in x.items() if when(v["date"]) and when(v["date"]) < cut} for x in S)
+    out = {"cut": str(cut), "orders": [len(a), len(b)], "only_ours": sorted(set(a) - set(b))[:50], "only_office": sorted(set(b) - set(a))[:50], "field_diffs": {}, "examples": [], "by_day": {}, "by_branch": {}}
+    for k in set(a) & set(b):
+        for f in ("branch", "ph", "net", "qty", "cost", "comm"):
+            x, y = a[k][f], b[k][f]
+            if (abs(x - y) > 0.02) if num(x) else x != y:
+                c = out["field_diffs"].setdefault(f, [0, 0.0]); c[0] += 1
+                if num(x): c[1] = round(c[1] + y - x, 2)
+                if len(out["examples"]) < 60: out["examples"].append([k, a[k]["date"], a[k]["branch"], f, x, y])
+    for key, fn in (("by_branch", lambda v: v["branch"]), ("by_day", lambda v: v["date"][:10] + " " + v["branch"])):
+        t = {}
+        for i, O in enumerate((a, b)):
+            for v in O.values():
+                e = t.setdefault(fn(v), {f: [0, 0] for f in ("n", "net", "cost", "comm")}); e["n"][i] += 1
+                for f in ("net", "cost", "comm"): e[f][i] = round(e[f][i] + v[f], 4)
+        out[key] = t if key == "by_branch" else {k: v for k, v in sorted(t.items()) if any(abs(x[0] - x[1]) > 0.05 for x in v.values())}
+    return out
+
 def compare(ours, off):
     pats = [x.strip().lstrip("./") for x in open(os.path.join(off, "_office/publish.txt"), encoding="utf-8") if x.strip() and not x.lstrip().startswith("#")]
     rep = {"at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "files": {}, "office_missing": [], "ours_missing": []}
     def files(root): return {os.path.relpath(os.path.join(r, f), root).replace(os.sep, "/") for r, _, fs in os.walk(root) for f in fs if "/.git" not in r}
-    A, B = files(ours), files(off)
+    A, B = files(ours), files(off); al = alias(ours, off); rep["manager_alias"] = bool(al)
+    try: rep["sales"] = sales(ours, off, al)
+    except Exception as e: rep["sales"] = {"error": type(e).__name__ + str(e)[:80]}
     for f in sorted(x for x in A | B if x.startswith("data/") and any(fnmatch.fnmatchcase(x, q) for q in pats)):
         if f not in B: rep["office_missing"].append(f); continue
         if f not in A: rep["ours_missing"].append(f); continue
-        try: a, b = (json.load(open(os.path.join(r, f), encoding="utf-8")) for r in (ours, off))
+        try:
+            ta, tb = (open(os.path.join(r, f), encoding="utf-8").read() for r in (ours, off)); n0 = ta.count(al) if al else 0
+            a, b = json.loads(ta.replace(al, "DOOM Manager") if al else ta), json.loads(tb)
         except ValueError: rep["files"][f] = {"error": "مش JSON"}; continue
         ga, gb = gen(a), gen(b); cut = min(ga, gb) - datetime.timedelta(minutes=5) if ga and gb else None
         c = Cmp(cut); c.run(a, b)
-        rep["files"][f] = {"ours_at": str(ga), "office_at": str(gb), "equal": c.eq, "timing": c.time, "real": c.real, "groups": dict(sorted(c.sum.items(), key=lambda x: -x[1][0])[:15]), "examples": c.ex}
+        rep["files"][f] = {"ours_at": str(ga), "office_at": str(gb), "equal": c.eq, "timing": c.time, "real": c.real, "groups": dict(sorted(c.sum.items(), key=lambda x: -x[1][0])[:15]), "examples": c.ex, "columns": c.cols, "totals": c.tot}
     rep["same_bytes_by_design"] = sum(1 for f in A if f not in rep["files"] and f in B)
     return rep
 
@@ -125,3 +183,4 @@ if __name__ == "__main__":
     for f, x in r["files"].items(): print(f, {k: x.get(k) for k in ("equal", "timing", "real", "error") if x.get(k) is not None})
     print("ناقص عند المكتب:", r["office_missing"], "| ناقص عندنا:", r["ours_missing"], "| ملفات بندفعها إحنا:", r["same_bytes_by_design"])
     for n, x in r["boards"].items(): print("بورد", n, x.get("counts") or x.get("status"))
+    x = r["sales"]; print("فواتير ديسمبر", {k: x.get(k) if k in ("orders", "field_diffs", "error") else len(x.get(k) or []) for k in ("orders", "only_ours", "only_office", "field_diffs", "by_day", "error")})
