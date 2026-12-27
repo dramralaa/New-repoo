@@ -3,6 +3,10 @@ name: 🔍 [DOOM] تحقق أصناف جاهز الجديدة (قراءة بس)
 # طلب GET واحد لكل صنف جديد (بالـid). مفيش أي كتابة. بيأكد الصنف موجود وظاهر في كتالوج التاجر (مش في فهرسة بحث التطبيق).
 on:
   workflow_dispatch:
+    inputs:
+      last_batch:
+        description: "1 = آخر دفعة بس"
+        default: "1"
 
 jobs:
   verify:
@@ -22,6 +26,7 @@ jobs:
         env:
           JAHEZ_TOKEN: ${{ secrets.JAHEZ_TOKEN }}
           JAHEZ_STORE_ID: ${{ secrets.JAHEZ_STORE_ID }}
+          LAST_BATCH: ${{ inputs.last_batch }}
         run: python jahez_verify_new_items.py
       - name: Commit result
         if: always()
