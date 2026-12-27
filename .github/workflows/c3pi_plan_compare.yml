@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout-cone-mode: false, sparse-checkout: /c3pi_plan_compare.py }
+        with: { persist-credentials: false, sparse-checkout-cone-mode: false, sparse-checkout: /c3pi_plan_compare.py }
       - env: { S: "${{ secrets.C3PI_DATA_TOKEN }}", D: "${{ secrets.CROSS_REPO_TOKEN }}" }
         run: |
           set -euo pipefail
