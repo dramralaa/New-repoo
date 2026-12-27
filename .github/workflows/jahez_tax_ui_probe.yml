@@ -24,13 +24,9 @@ jobs:
                   n = urllib.parse.urljoin(u, m) if m.startswith(('.', '/')) else urllib.parse.urljoin(B, '/' + m)
                   if n not in seen and n not in todo: todo.append(n)
           print('files', len(seen), sum(map(len, seen.values())))
-          done = set()
           for u, s in seen.items():
-              last = -999
-              for m in re.finditer(r'(?i)tax(?:type|es|id|value|level|category|ex)|productleveltax|zero.?rat|exempt', s):
-                  if m.start() - last < 350: continue
-                  last = m.start(); t = s[max(0, last - 220):last + 380].replace('\n', ' ')
-                  if t[200:300] in done: continue
-                  done.add(t[200:300]); print('\n##', u.split('/')[-1], last, '\n', t)
-                  if len(done) > 90: raise SystemExit
+              for pat, a, b, n in ((r'useHasAccess\("[\w.]*(?:product|catalog|price|tax)[\w.]*:\w+"\)', 60, 90, 60), (r'label:a\$\("Tax Type"\)', 3200, 200, 2), (r'Permissions:\{read:useHasAccess\("[^"]*tax', 700, 500, 6)):
+                  for k, m in enumerate(re.finditer(pat, s)):
+                      if k >= n: break
+                      print('\n##', pat[:22], m.start(), '\n', s[max(0, m.start() - a):m.end() + b].replace('\n', ' '))
           PY
