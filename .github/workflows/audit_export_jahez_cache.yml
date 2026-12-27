@@ -1,0 +1,17 @@
+name: "🗄️ نسخة كتالوج جاهز المحفوظة للتدقيق (صفر طلبات للمنصة، يدوي)"
+on: { workflow_dispatch: {} }
+permissions: {}
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/cache/restore@v4
+        with: { path: data/jahez_cache, key: "jahez-cache-none", restore-keys: "jahez-cache-" }
+      - env: { D: "${{ secrets.CROSS_REPO_TOKEN }}" }
+        run: |
+          set -euo pipefail; X="https://x-access-token:${D}@github.com/dramralaa/treasure-exchange.git"; P=to_3pi/v208_full_audit_2026-12-27/raw
+          git clone -q --depth 1 --filter=blob:none --sparse "$X" ex; cd ex; git sparse-checkout set --no-cone "/$P/"; mkdir -p $P
+          for f in ../data/jahez_cache/*.json; do xz -9 -c "$f" > "$P/jahez_$(basename $f).xz"; done; ls -la $P | awk '{print $5,$9}'
+          git config user.name audit; git config user.email audit@users.noreply.github.com; git add $P; git commit -qm "v208: jahez catalogs"
+          for i in 1 2 3 4 5; do git push -q "$X" HEAD:main && exit 0; sleep $((i*3)); git pull -q --rebase "$X" main; done; exit 1
