@@ -1,0 +1,54 @@
+# 📦 27 ديسمبر 2026: الأرشيف النهائي (كود + بيانات + مراسلات + صور) ← Release خاص في 3pi-company/source-archive. الكود والقواعد في exit_archive.py.
+# يدوي بس. صفر طلبات لجوليب أو المنصات. اللوج أعداد وأحجام بس.
+name: 📦 [3PI] الأرشيف النهائي للنقل
+
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: 'JSON list'
+        default: '["code","data","exchange","misc","img0","img1","img2","img3","img4"]'
+      tag:
+        default: 'final-exit-2026-12-27'
+
+concurrency:
+  group: c3pi-final-exit
+  cancel-in-progress: false
+
+jobs:
+  access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          T: ${{ secrets.C3PI_DATA_TOKEN }}
+        run: |
+          curl -s -o r.json -w 'source-archive: HTTP %{http_code}\n' -H "Authorization: Bearer $T" https://api.github.com/repos/3pi-company/source-archive
+          python3 -c "import json;d=json.load(open('r.json'));p=d.get('private');w=(d.get('permissions') or {}).get('push');print('private=',p,'push=',w);raise SystemExit(0 if p and w else 1)"
+  pack:
+    needs: access
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        part: ${{ fromJSON(inputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+          sparse-checkout: exit_archive.py
+          sparse-checkout-cone-mode: false
+      - run: pip install -q requests
+      - name: Pack and upload
+        env:
+          PYTHONUNBUFFERED: '1'
+          PART: ${{ matrix.part }}
+          TAG: ${{ inputs.tag }}
+          GH_T: ${{ secrets.CROSS_REPO_TOKEN }}
+          VERA_T: ${{ secrets.VERA_PUSH_TOKEN }}
+          C3PI_T: ${{ secrets.C3PI_DATA_TOKEN }}
+        run: python3 exit_archive.py "$PART"
