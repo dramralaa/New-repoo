@@ -1,6 +1,6 @@
 group,workflow_file,was
 feed3pi,c3pi_data_mirror.yml,active
-feed3pi,c3pi_doom_data_push.yml,active
+keep,c3pi_doom_data_push.yml,active
 feed3pi,c3pi_fetch_request.yml,active
 feed3pi,c3pi_final_exit_archive.yml,active
 feed3pi,c3pi_final_exit_verify.yml,active
@@ -13,7 +13,7 @@ reads,audit_export_jahez_cache.yml,active
 reads,aylin_store_dump.yml,active
 keep,cleanup_run_logs.yml,active
 reads,commission_what_if.yml,active
-reads,control_room.yml,active
+keep,control_room.yml,active
 reads,delta_images.yml,active
 reads,delta_pull.yml,active
 reads,doom_claude_data_bridge.yml,disabled
@@ -34,7 +34,7 @@ reads,doom_master_task_build.yml,active
 reads,doom_matrix_as_super_check.yml,active
 reads,doom_medicine_master_export.yml,active
 reads,doom_mpc_smoke_test.yml,active
-reads,doom_offers_pull.yml,active
+keep,doom_offers_pull.yml,active
 reads,doom_order_counts_backfill.yml,active
 reads,doom_pareto_top50_build.yml,active
 reads,doom_platform_orders_once.yml,active
@@ -88,10 +88,10 @@ reads,juleb_pick_probe.yml,active
 reads,juleb_price_investigation.yml,active
 reads,juleb_price_probe.yml,active
 keep,juleb_products_refresh.yml,active
-reads,juleb_reporting_client.yml,active
+keep,juleb_reporting_client.yml,active
 reads,juleb_reporting_gql_probe.yml,active
 reads,juleb_reporting_probe.yml,active
-reads,juleb_reports_nightly.yml,active
+keep,juleb_reports_nightly.yml,active
 reads,juleb_rest_fields_probe.yml,active
 reads,juleb_stock_ledger_diag.yml,active
 reads,juleb_stock_ledger_shadow.yml,active
@@ -113,7 +113,7 @@ reads,store_platform_probe.yml,active
 reads,treasure_image_scan.yml,active
 reads,treasure_mark_logos.yml,active
 reads,treasure_mark_quality.yml,active
-reads,treasure_metrics.yml,active
+keep,treasure_metrics.yml,active
 reads,treasure_sync_exchange.yml,active
 reads,url_probe.yml,active
 reads,v44_ali_images.yml,active
