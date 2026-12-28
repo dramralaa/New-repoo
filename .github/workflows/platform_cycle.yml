@@ -98,7 +98,7 @@ jobs:
         run: |
           curl -sS -m 20 -o /dev/null -w '%{http_code}\n' -X POST -H "Authorization: Bearer $TK" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/c3pi_platform_parity.yml/dispatches" -d '{"ref":"main"}'
       - name: تنبيه تعويضات وطلبات جاهز الناقصة (28-12 - قراءة ملفات بس، صفر طلبات للمنصات، فشله ما يأثرش على الدورة)
-        if: always()
+        if: ${{ false }}  # 28-12 11:10: التنبيه اتنقل للمكتب وشغال عنده. الرجوع: always()
         continue-on-error: true
         timeout-minutes: 4
         env:
