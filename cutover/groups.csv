@@ -5,8 +5,8 @@ feed3pi,c3pi_fetch_request.yml,active
 feed3pi,c3pi_final_exit_archive.yml,active
 feed3pi,c3pi_final_exit_verify.yml,active
 feed3pi,c3pi_migrate_secrets.yml,active
-feed3pi,c3pi_plan_compare.yml,active
-feed3pi,c3pi_platform_parity.yml,active
+reads,c3pi_plan_compare.yml,active
+reads,c3pi_platform_parity.yml,active
 feed3pi,c3pi_source_archive_release.yml,active
 feed3pi,c3pi_vera_report_secrets.yml,active
 reads,audit_export_jahez_cache.yml,active
@@ -45,8 +45,8 @@ reads,doom_pull_receipt_inventory.yml,active
 reads,doom_purchase_receipts.yml,active
 keep,doom_rest_cache.yml,active
 reads,doom_sync_loop_juleb_bridge.yml,disabled
-reads,doom_sync_loop_trial_platform.yml,active
-reads,doom_targets_mirror_from_doom_data.yml,active
+keep,doom_sync_loop_trial_platform.yml,active
+keep,doom_targets_mirror_from_doom_data.yml,active
 reads,doom_user_lookup.yml,active
 reads,doom_vat_q3_audit.yml,active
 reads,doom_vendor_history_build.yml,active
@@ -138,7 +138,7 @@ keep,vera_rest_store.yml,active
 reads,vera_stock_location_diag.yml,active
 reads,vera_sync_loop_data_export.yml,disabled
 reads,vera_tax_audit.yml,active
-reads,vera_vendor_history_daily.yml,active
+keep,vera_vendor_history_daily.yml,active
 reads,vera_vpc_smoke_test.yml,active
 reads,weekly_platform_listing_growth.yml,active
 telegram,doom_automation_health_digest.yml,active
@@ -240,7 +240,7 @@ writers,hs_master_lookup.yml,active
 writers,hs_milk_box_offer_once.yml,active
 writers,hs_orders_api_capture.yml,active
 writers,hs_orders_api_probe.yml,active
-writers,hs_orders_sync.yml,active
+keep,hs_orders_sync.yml,active
 writers,hs_partner_maxqty_probe.yml,active
 writers,hs_portal_bootstrap.yml,active
 writers,hs_portal_browser_probe.yml,active
