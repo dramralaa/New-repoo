@@ -147,8 +147,8 @@ telegram,doom_daily_inventory_noon.yml,active
 telegram,doom_gemini_financial_analyst_monthly.yml,disabled
 telegram,doom_gemini_voice_briefing_monthly.yml,disabled
 telegram,doom_lighting_reminders.yml,active
-telegram,doom_quote_bot.yml,active
-telegram,doom_register_quote_bot_webhook.yml,active
+telegram_bot,doom_quote_bot.yml,active
+telegram_bot,doom_register_quote_bot_webhook.yml,active
 reads,juleb_branch_stock_pull.yml,active
 telegram,price_watch.yml,active
 telegram,tax_monthly_check.yml,active

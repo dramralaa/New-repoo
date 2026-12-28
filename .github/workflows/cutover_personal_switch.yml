@@ -6,7 +6,7 @@
 # - apply و rollback محتاجين كتابة كلمة التأكيد CUTOVER في خانة confirm، والقرار للمالك بس.
 # المجموعات في cutover/groups.csv (مبنية من قايمة الإيقاف عند المكتب STOP_LIST_cutover_2026-12-15 + 10 ورك فلوز جاهز اتعملت 15 ديسمبر):
 #   writers  = كل اللي بيكتب على هنجرستيشن/جاهز + الحلقات والمراقب اللي بيعيد تشغيلها (أول دفعة يوم القطع)
-#   telegram = تنبيهات دوم (بعد ما بوت المكتب يشتغل)، وtelegram_vera = تقارير فيرا لوحدها
+#   telegram = تنبيهات دوم (بعد ما بوت المكتب يشتغل)، وtelegram_vera = تقارير فيرا لوحدها، وtelegram_bot = بوت التسعير (يفضل شغال لحد ما المكتب يبقى عنده بديل)
 # - rollback بيفتح بس اللي عمود was عنده active (الحالة قبل القطع، 28 ديسمبر 2026)
 #   reads    = قراءة جوليب والتقارير والصيانة (بعد 3 أيام مراقبة)
 #   feed3pi  = دفع البيانات لـdoom-data ومرآة المكتب (آخر حاجة، بعد ما المكتب يأكد إنه مستغني عنها)
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       group:
-        description: 'المجموعة: writers / telegram / telegram_vera / reads / feed3pi'
+        description: 'المجموعة: writers / telegram / telegram_vera / telegram_bot / reads / feed3pi'
         required: true
         default: 'writers'
       mode:
