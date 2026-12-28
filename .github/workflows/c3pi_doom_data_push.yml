@@ -233,10 +233,9 @@ jobs:
           json.dump({"generated_at": now.strftime("%Y-%m-%d %H:%M:%S"), "store_last_run": S.get("last_run"), "count": len(rows), "orders": rows}, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)
           print("  + pos_sales/open_orders.json", len(rows), "orders,", sum(not r["lines"] for r in rows), "no lines")
           PYO
-            cpf data/jahez_reconciliation_detail.json $O/jahez_reconciliation_detail.json
             cpf data/hs_orders_recon.json $O/hs_orders_recon.json
             # 27-12 (v202): نسخة كتالوج هنجر المحفوظة عشان تجربة plan-only عند المكتب تبدأ من نفس الحالة من غير قراءة كاملة. تتشال بعد القطع
-            mkdir -p $O/sync_state/hs_catalog_cache; for f in src/data/hs_catalog_cache/[0-9]*.json; do [ -f "$f" ] && cp "$f" $O/sync_state/hs_catalog_cache/; done; echo "  + sync_state ($(ls $O/sync_state/hs_catalog_cache | wc -l) فرع)"
+            mkdir -p $O/sync_state/hs_catalog_cache; for f in src/data/hs_catalog_cache/149439*.json src/data/hs_catalog_cache/174067*.json; do [ -f "$f" ] && cp "$f" $O/sync_state/hs_catalog_cache/; done; echo "  + sync_state ($(ls $O/sync_state/hs_catalog_cache | wc -l) فرع)"
             cpf data/vera_jahez_reconciliation.json $O/vera/jahez_reconciliation.json
             cpf data/vera_monthly_sales_2026.json $O/vera/monthly_sales_2026.json
             cpf doom_trial_report/data_cache/purchase_receipts.json $O/cache/purchase_receipts.json
@@ -250,7 +249,7 @@ jobs:
             # 14-12: سجل حملات عروض هنجر (يكتبه HS_Deals على main؛ بيوصل فرع النشر بدورة الدمج) → doom-data/data/hs_campaigns/ لرصد الأداء
             mkdir -p $O/hs_campaigns && cp src/data/hs_campaigns/*.json $O/hs_campaigns/ 2>/dev/null && echo "  + hs_campaigns/*" || true
             # R-02 (02-12): الصحة كلها + دلتا + نشاط المنصات + فيرا
-            mkdir -p $O/delta && cp src/data/health/*.json $O/health/ 2>/dev/null && echo "  + health/*" || true
+            mkdir -p $O/delta && cp src/data/health/*.json $O/health/ 2>/dev/null && rm -f $O/health/hungerstation.json $O/health/jahez.json && echo "  + health/*" || true
             for f in offers.json status.json discover.json images_report.json delta_enrich.csv; do cpf data/delta/$f $O/delta/$f; done
             for f in delivery_platform_activity jahez_note_activity hs_price_gate; do cpf data/$f.json $O/$f.json; done
             # R-09 (02-12): مقارنة كتالوج المنصات لدوم + آخر مزامنة مخزون هنجر/جاهز
@@ -282,12 +281,12 @@ jobs:
             # v90 (8-12): نفس الملفات بالاسم الكامل اللي تتوقعه لوحة كلاودفلير (بجانب الأسماء القديمة platform_catalog_audit.json و vera/platform_catalog_audit.json)
             cpf data/doom_platform_catalog_audit.json $O/doom_platform_catalog_audit.json
             cpf data/vera_platform_catalog_audit.json $O/vera_platform_catalog_audit.json
-            for f in hungerstation_stock_sync_last_run jahez_sync; do cpf data/$f.json $O/$f.json; done
+            # 28-12: ملفات جاهز وهنجر دوم بقى المكتب بيكتبها (القطع)، ما ندفعهاش
             # 27-12: لقطة شيفتي (موظفين/تارجت/حوافز/حضور) + أرقام اختبارات النقل المشتركة
             mkdir -p $O/financial && cpf docs/financial_dashboard_data.json $O/financial/financial_dashboard_data.json   # التقرير المالي الخاص: لقطة بتتغير بالطلب بس
             for d in shifty_export transfer_tests; do [ -d src/data/$d ] && mkdir -p $O/$d && cp src/data/$d/*.json $O/$d/ && echo "  + $d ($(ls src/data/$d | wc -l) ملف)" || true; done
             # 27-12 (v195): ملفات كانت صفحات لوحة دوم بتقراها ومش بتوصل doom-data
-            for f in doom_shifts jahez_timed_out_orders doom_platform_orders jahez_comp_alerts hs_offer_items_doom hungerstation_invoice_price_audit doom_supplier_cosmetics_2026-11 doom_supplier_list3_2026-11 cost_corrections; do cpf data/$f.json $O/$f.json; done
+            for f in doom_shifts hs_offer_items_doom hungerstation_invoice_price_audit doom_supplier_cosmetics_2026-11 doom_supplier_list3_2026-11 cost_corrections; do cpf data/$f.json $O/$f.json; done
             for f in shifts jahez_sync jahez_cancelled_orders platform_catalog_audit hungerstation_stock_sync_last_run hungerstation_price_sync delivery_audit orders_index_2026 fin_lines_2026 stock_balance_web platform_orders offer_ledger; do cpf data/vera_$f.json $O/vera/$f.json; done
             [ -f vr_store/data/vera_dash_pack.json ] && cp vr_store/data/vera_dash_pack.json $O/vera/dash_pack.json && echo "  + vera/dash_pack.json" || echo "  - ناقص: vera dash_pack"
             [ -f vr_store/data/vera_purchase_receipts.json ] && cp vr_store/data/vera_purchase_receipts.json $O/vera/purchase_receipts.json || true
