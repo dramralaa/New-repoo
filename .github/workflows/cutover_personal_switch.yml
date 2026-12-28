@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       group:
-        description: 'المجموعة: writers / telegram / telegram_vera / telegram_bot / reads / feed3pi'
+        description: 'المجموعة: writers / shifty / telegram / telegram_vera / telegram_bot / reads / feed3pi'
         required: true
         default: 'writers'
       mode:
