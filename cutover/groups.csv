@@ -220,7 +220,7 @@ writers,doom_live_loop.yml,active
 writers,doom_manual_jahez_new_products_batch.yml,active
 writers,doom_manual_jahez_ready_upload.yml,active
 shifty,doom_order_watch_loop.yml,active
-writers,doom_platform_catalog_audit.yml,active
+audit_doom,doom_platform_catalog_audit.yml,active
 writers,doom_platform_hours_probe.yml,active
 shifty,doom_platform_hours_sync.yml,active
 shifty,doom_shifty_incentives_push.yml,active
@@ -282,8 +282,8 @@ writers,vera_jahez_sync.yml,active
 writers,vera_lot_settle_batch.yml,active
 writers,vera_lot_settle_one.yml,active
 writers,vera_manual_jahez_new_items.yml,active
-writers,vera_platform_catalog_audit.yml,active
-writers,vera_platform_catalog_audit_hourly.yml,active
+audit_vera,vera_platform_catalog_audit.yml,active
+audit_vera,vera_platform_catalog_audit_hourly.yml,active
 writers,vera_sync_loop_hungerstation.yml,disabled
 writers,vera_sync_loop_jahez.yml,disabled
 reads,doom_jahez_order_detail.yml,active
