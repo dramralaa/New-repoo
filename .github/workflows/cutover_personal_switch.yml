@@ -6,7 +6,8 @@
 # - apply و rollback محتاجين كتابة كلمة التأكيد CUTOVER في خانة confirm، والقرار للمالك بس.
 # المجموعات في cutover/groups.csv (مبنية من قايمة الإيقاف عند المكتب STOP_LIST_cutover_2026-12-15 + 10 ورك فلوز جاهز اتعملت 15 ديسمبر):
 #   writers  = كل اللي بيكتب على هنجرستيشن/جاهز + الحلقات والمراقب اللي بيعيد تشغيلها (أول دفعة يوم القطع)
-#   telegram = التنبيهات (بعد ما بوت المكتب يشتغل)
+#   telegram = تنبيهات دوم (بعد ما بوت المكتب يشتغل)، وtelegram_vera = تقارير فيرا لوحدها
+# - rollback بيفتح بس اللي عمود was عنده active (الحالة قبل القطع، 28 ديسمبر 2026)
 #   reads    = قراءة جوليب والتقارير والصيانة (بعد 3 أيام مراقبة)
 #   feed3pi  = دفع البيانات لـdoom-data ومرآة المكتب (آخر حاجة، بعد ما المكتب يأكد إنه مستغني عنها)
 name: 🔀 [CUTOVER] مفتاح قطع/رجوع نسخة الحساب الشخصي (يدوي)
@@ -15,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       group:
-        description: 'المجموعة: writers / telegram / reads / feed3pi'
+        description: 'المجموعة: writers / telegram / telegram_vera / reads / feed3pi'
         required: true
         default: 'writers'
       mode:
@@ -58,7 +59,9 @@ jobs:
           if mode not in ('plan', 'apply', 'rollback'): sys.exit('mode لازم يكون plan أو apply أو rollback')
           if mode != 'plan' and os.environ.get('CONFIRM', '').strip() != 'CUTOVER':
               sys.exit('⛔ apply/rollback محتاجين confirm = CUTOVER')
-          files = [r['workflow_file'] for r in csv.DictReader(open('cutover/groups.csv', encoding='utf-8')) if r['group'] == group]
+          rows = [r for r in csv.DictReader(open('cutover/groups.csv', encoding='utf-8')) if r['group'] == group]
+          files = [r['workflow_file'] for r in rows]
+          was_off = {r['workflow_file'] for r in rows if r.get('was') != 'active'}  # 28-12: كانت مقفولة قبل القطع، فالرجوع ما يفتحهاش
           if not files: sys.exit(f'مجموعة مش معروفة: {group}')
           def api(method, path, data=None):
               req = urllib.request.Request(f'https://api.github.com/repos/{repo}{path}', method=method,
@@ -85,7 +88,7 @@ jobs:
                       for run in (r.get('workflow_runs') or []):
                           cs, _ = api('POST', f"/actions/runs/{run['id']}/cancel"); cancelled += cs == 202
               elif mode == 'rollback':
-                  if before != 'active':
+                  if before != 'active' and f not in was_off:
                       s, _ = api('PUT', f'/actions/workflows/{f}/enable'); after = 'active' if s == 204 else f'فشل {s}'
                       bad += s != 204
               out.append(f'| {f} | {before} | {after} | {cancelled} |')
