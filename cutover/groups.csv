@@ -134,7 +134,7 @@ reads,vera_negatives_check.yml,active
 reads,vera_platform_orders_once.yml,active
 keep,vera_products_refresh.yml,active
 reads,vera_publish_check.yml,active
-reads,vera_rest_store.yml,active
+keep,vera_rest_store.yml,active
 reads,vera_stock_location_diag.yml,active
 reads,vera_sync_loop_data_export.yml,disabled
 reads,vera_tax_audit.yml,active
