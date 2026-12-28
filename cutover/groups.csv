@@ -11,7 +11,7 @@ feed3pi,c3pi_source_archive_release.yml,active
 feed3pi,c3pi_vera_report_secrets.yml,active
 reads,audit_export_jahez_cache.yml,active
 reads,aylin_store_dump.yml,active
-reads,cleanup_run_logs.yml,active
+keep,cleanup_run_logs.yml,active
 reads,commission_what_if.yml,active
 reads,control_room.yml,active
 reads,delta_images.yml,active
@@ -43,7 +43,7 @@ reads,doom_pos_sales_gap_fill.yml,active
 reads,doom_promo_discovery.yml,active
 reads,doom_pull_receipt_inventory.yml,active
 reads,doom_purchase_receipts.yml,active
-reads,doom_rest_cache.yml,active
+keep,doom_rest_cache.yml,active
 reads,doom_sync_loop_juleb_bridge.yml,disabled
 reads,doom_sync_loop_trial_platform.yml,active
 reads,doom_targets_mirror_from_doom_data.yml,active
@@ -87,7 +87,7 @@ reads,juleb_path_probe3.yml,active
 reads,juleb_pick_probe.yml,active
 reads,juleb_price_investigation.yml,active
 reads,juleb_price_probe.yml,active
-reads,juleb_products_refresh.yml,active
+keep,juleb_products_refresh.yml,active
 reads,juleb_reporting_client.yml,active
 reads,juleb_reporting_gql_probe.yml,active
 reads,juleb_reporting_probe.yml,active
@@ -132,7 +132,7 @@ reads,vera_manager_check.yml,active
 reads,vera_monthly_sales_headers.yml,active
 reads,vera_negatives_check.yml,active
 reads,vera_platform_orders_once.yml,active
-reads,vera_products_refresh.yml,active
+keep,vera_products_refresh.yml,active
 reads,vera_publish_check.yml,active
 reads,vera_rest_store.yml,active
 reads,vera_stock_location_diag.yml,active
@@ -149,11 +149,11 @@ telegram,doom_gemini_voice_briefing_monthly.yml,disabled
 telegram,doom_lighting_reminders.yml,active
 telegram_bot,doom_quote_bot.yml,active
 telegram_bot,doom_register_quote_bot_webhook.yml,active
-reads,juleb_branch_stock_pull.yml,active
+keep,juleb_branch_stock_pull.yml,active
 telegram,price_watch.yml,active
 telegram,tax_monthly_check.yml,active
 telegram_vera,vera_automation_health_digest.yml,active
-reads,vera_branch_stock_pull.yml,active
+keep,vera_branch_stock_pull.yml,active
 telegram_vera,vera_consolidated_6h.yml,active
 telegram_vera,vera_daily_closing.yml,active
 telegram_vera,vera_daily_inventory_noon.yml,active
@@ -216,7 +216,7 @@ writers,doom_jahez_set_tax.yml,active
 writers,doom_jahez_sync_once.yml,active
 writers,doom_jahez_verify_item.yml,active
 writers,doom_jahez_verify_new.yml,active
-writers,doom_live_loop.yml,active
+keep,doom_live_loop.yml,active
 writers,doom_manual_jahez_new_products_batch.yml,active
 writers,doom_manual_jahez_ready_upload.yml,active
 shifty,doom_order_watch_loop.yml,active
@@ -224,7 +224,7 @@ audit_doom,doom_platform_catalog_audit.yml,active
 writers,doom_platform_hours_probe.yml,active
 shifty,doom_platform_hours_sync.yml,active
 shifty,doom_shifty_incentives_push.yml,active
-writers,doom_shifty_inventory_feed.yml,active
+keep,doom_shifty_inventory_feed.yml,active
 shifty,doom_shifty_labels_catalog.yml,active
 shifty,doom_shifty_mobile_feed.yml,active
 shifty,doom_shifty_sales_push.yml,active
@@ -232,7 +232,7 @@ shifty,doom_shifty_staff_catalog.yml,active
 shifty,doom_shifty_staff_verify.yml,active
 writers,doom_sync_loop_hungerstation.yml,disabled
 writers,doom_sync_loop_jahez.yml,disabled
-writers,doom_sync_loop_watchdog.yml,active
+keep,doom_sync_loop_watchdog.yml,active
 writers,hs_barcode_enrich.yml,active
 writers,hs_check_zoron_offer_once.yml,active
 writers,hs_competitor_barcode_probe.yml,active
@@ -254,7 +254,7 @@ writers,jahez_offers_history.yml,active
 writers,jahez_orders_count.yml,active
 writers,jahez_unentered_items.yml,active
 writers,muse_apply_pending_images.yml,active
-writers,platform_cycle.yml,active
+keep,platform_cycle.yml,active
 writers,platform_name_fix.yml,active
 writers,shifty_health.yml,active
 writers,shifty_incentives_probe.yml,active
@@ -276,7 +276,7 @@ writers,vera_jahez_hide_duplicates.yml,active
 writers,vera_jahez_item_probe.yml,active
 writers,vera_jahez_namelink_prices.yml,active
 writers,vera_jahez_offers.yml,active
-writers,vera_jahez_reconcile.yml,active
+keep,vera_jahez_reconcile.yml,active
 writers,vera_jahez_set_images_once.yml,active
 writers,vera_jahez_sync.yml,active
 writers,vera_lot_settle_batch.yml,active
