@@ -1,0 +1,36 @@
+name: 🖼️ [DOOM] صور أكتر الأصناف مبيعا على جاهز (قراءة بس)
+
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: jahez-top-sheet
+  cancel-in-progress: false
+
+jobs:
+  sheet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: dramralaa/juleb-daily-report
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          ref: main
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.10' }
+      - run: pip install -q requests pytz pillow
+      - run: python3 jahez_top_images_sheet.py
+      - name: Commit
+        run: |
+          cp -r data/jahez_top_sheets /tmp/o
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            timeout 60 git fetch --depth=1 origin main && git reset -q --hard origin/main
+            mkdir -p data/jahez_top_sheets && cp /tmp/o/* data/jahez_top_sheets/ && git add data/jahez_top_sheets
+            git diff --cached --quiet && exit 0
+            git commit -q -m "🖼️ ورقات صور جاهز الأكتر مبيعا [vercel skip]"
+            timeout 60 git push -q origin HEAD:main && exit 0
+            sleep $((i * 3))
+          done
+          exit 1
