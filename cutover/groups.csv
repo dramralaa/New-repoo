@@ -1,5 +1,5 @@
 group,workflow_file,was
-feed3pi,c3pi_data_mirror.yml,active
+mirror,c3pi_data_mirror.yml,active
 keep,c3pi_doom_data_push.yml,active
 feed3pi,c3pi_fetch_request.yml,active
 feed3pi,c3pi_final_exit_archive.yml,active

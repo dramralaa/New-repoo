@@ -274,14 +274,13 @@ jobs:
           import os; print("  + vera/pos_store_delta.json", len(oids), "orders", os.path.getsize(sys.argv[2]) // 1024, "KB")
           PYD
             # v90 (8-12): نفس الملفات بالاسم الكامل اللي تتوقعه لوحة كلاودفلير (بجانب الأسماء القديمة platform_catalog_audit.json و vera/platform_catalog_audit.json)
-            cpf data/vera_platform_catalog_audit.json $O/vera_platform_catalog_audit.json
             # 28-12: ملفات جاهز وهنجر دوم وفحص كتالوج دوم بقى المكتب بيكتبها (القطع)، ما ندفعهاش
             # 27-12: لقطة شيفتي (موظفين/تارجت/حوافز/حضور) + أرقام اختبارات النقل المشتركة
             mkdir -p $O/financial && cpf docs/financial_dashboard_data.json $O/financial/financial_dashboard_data.json   # التقرير المالي الخاص: لقطة بتتغير بالطلب بس
             for d in shifty_export transfer_tests; do [ -d src/data/$d ] && mkdir -p $O/$d && cp src/data/$d/*.json $O/$d/ && echo "  + $d ($(ls src/data/$d | wc -l) ملف)" || true; done
             # 27-12 (v195): ملفات كانت صفحات لوحة دوم بتقراها ومش بتوصل doom-data
             for f in doom_shifts hs_offer_items_doom hungerstation_invoice_price_audit doom_supplier_cosmetics_2026-11 doom_supplier_list3_2026-11 cost_corrections; do cpf data/$f.json $O/$f.json; done
-            for f in shifts jahez_sync jahez_cancelled_orders platform_catalog_audit delivery_audit orders_index_2026 fin_lines_2026 stock_balance_web platform_orders offer_ledger; do cpf data/vera_$f.json $O/vera/$f.json; done
+            for f in shifts jahez_sync jahez_cancelled_orders delivery_audit orders_index_2026 fin_lines_2026 stock_balance_web platform_orders offer_ledger; do cpf data/vera_$f.json $O/vera/$f.json; done
             [ -f vr_store/data/vera_dash_pack.json ] && cp vr_store/data/vera_dash_pack.json $O/vera/dash_pack.json && echo "  + vera/dash_pack.json" || echo "  - ناقص: vera dash_pack"
             [ -f vr_store/data/vera_purchase_receipts.json ] && cp vr_store/data/vera_purchase_receipts.json $O/vera/purchase_receipts.json || true
             [ -f vr_store/data/vera_purchase_receipts.json ] || cpf data/rest_store/vera_purchase_receipts.json $O/vera/purchase_receipts.json
@@ -428,7 +427,6 @@ jobs:
                       print("⚠️", fn.__name__, type(e).__name__, e)
           PYEOF
             python3 /tmp/build_cf_extras.py src $O || echo "⚠️ build_cf_extras فشل (مش بيوقف الدفع)"
-            cpf data/vera_jahez_live_catalog.json $O/vera/jahez_live_catalog.json
             # R-09: الكتالوج الحي لدوم (كبير: هنجر ~8 ميجا، جاهز ~4 ميجا) يوميًا بس
             cpf data/jahez_live_catalog.json $O/jahez_live_catalog.json
             [ -f vr_store/data/vera_pos_store.json ] && cp vr_store/data/vera_pos_store.json $O/vera/pos_store.json && echo "  + vera/pos_store.json" || true
