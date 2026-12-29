@@ -16,7 +16,10 @@ FROZEN = ["data/doom_rules/*", "data/vera/rules/*", "data/transfer_tests/*", "da
           "data/doom_supplier_*", "data/cost_corrections.json", "data/hungerstation_invoice_price_audit.json", "data/hs_price_gate.json",
           "data/hs_orders_recon.json", "data/vera/hs_orders_recon.json", "data/vera/jahez_reconciliation.json",
           "data/health/hs_*", "data/health/jahez_*", "data/health/shifty*", "data/health/juleb_*", "data/health/vera_*",
-          "data/vera/health/vera_*", "data/vera/health/juleb_*"]
+          "data/vera/health/vera_*", "data/vera/health/juleb_*",
+          "data/cache/pareto_top50_medicines.json", "data/cache/branch_incentive_config.json", "data/financial/*", "data/health/purchase_receipts.json",
+          "data/hs_offer_items_doom.json", "data/juleb_reports/commission_list_changes.json", "data/vera/fin_lines_2026.json",
+          "data/vera/monthly_sales_2026.json", "data/vera/offer_ledger.json", "data/vera/orders_index_2026.json", "data/vera/shifts.json"]
 
 def retire(out):
     gone = [r for r in sorted(RETIRED) if os.path.exists(os.path.join(out, r))]
