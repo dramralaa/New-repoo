@@ -10,11 +10,24 @@ KEEP = {"data/health/doom_data_push.json"}   # علامة الدفع بتاعت�
 # 29-12: المكتب بينشرهم بنفسه ومصدرهم عندنا وقف أو هيقف، فما بيتدفعوش أبدًا (حتى لو نشر المكتب اتأخر). طلب المكتب 29-12 05:25
 RETIRED = {"data/vera/jahez_sync.json", "data/vera/delivery_audit.json", "data/vera/jahez_cancelled_orders.json", "data/vera/platform_orders.json",
            "data/live/live_days.json", "data/stock_balance.json", "data/scraps_doom.json"}
+# 29-12: ملفات ثابتة أو مصدرها وقف. الدفع كان بيكتب نسختنا القديمة فوق أي تعديل من المكتب. النسخة الموجودة في doom-data بتفضل مكانها (ما بنمسحش)
+FROZEN = ["data/doom_rules/*", "data/vera/rules/*", "data/transfer_tests/*", "data/shifty_export/*", "data/delta/*", "data/hs_campaigns/*",
+          "data/juleb_reports/doom_product_taxes*", "data/juleb_reports/doom_pos_sales_details_2026_10.json", "data/juleb_reports/doom_gtin_list.json",
+          "data/doom_supplier_*", "data/cost_corrections.json", "data/hungerstation_invoice_price_audit.json", "data/hs_price_gate.json",
+          "data/hs_orders_recon.json", "data/vera/hs_orders_recon.json", "data/vera/jahez_reconciliation.json",
+          "data/health/hs_*", "data/health/jahez_*", "data/health/shifty*", "data/health/juleb_*", "data/health/vera_*",
+          "data/vera/health/vera_*", "data/vera/health/juleb_*"]
 
 def retire(out):
     gone = [r for r in sorted(RETIRED) if os.path.exists(os.path.join(out, r))]
     for r in gone: os.remove(os.path.join(out, r))
     print("retired: %d ملف ما بندفعهمش: %s" % (len(gone), " ".join(gone)))
+    n = 0
+    for r, _, fs in os.walk(out):
+        for f in fs:
+            full = os.path.join(r, f); rel = os.path.relpath(full, out).replace(os.sep, "/")
+            if any(fnmatch.fnmatchcase(rel, q) for q in FROZEN): os.remove(full); n += 1
+    print("frozen: %d ملف ثابت سايبينه زي ما هو" % n)
 
 def left(out):
     fs = sorted(os.path.relpath(os.path.join(r, f), out) for r, _, x in os.walk(out) for f in x)
