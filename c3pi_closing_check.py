@@ -34,6 +34,10 @@ def one(f):
             return f"{head}\n   صفوف احنا {len(x)} المكتب {len(y)} | متطابق تماما {sum((a & b).values())}"
         k = lambda r: tuple(str(r.get(c)) for c in key); a, b = {k(r): r for r in x}, {k(r): r for r in y}
         d = collections.Counter(c for i in a.keys() & b.keys() for c in set(a[i]) | set(b[i]) if a[i].get(c) != b[i].get(c))
+        if n == "daily":
+            ph = [(a[i].get("ph"), b[i].get("ph")) for i in a.keys() & b.keys() if a[i].get("ph") != b[i].get("ph")]
+            head += f"\n   بايع مختلف: عندنا {len({p for p, _ in ph})} اسم وعندهم {len({q for _, q in ph})} | فاضي عندهم {sum(not q for _, q in ph)} | نفس الاسم بعد التوحيد {sum(str(p).lower().replace('dr ', '').strip() == str(q).lower().replace('dr ', '').strip() for p, q in ph)} | فيه كلمة مدير {sum('مدير' in str(q) or 'manager' in str(q).lower() for _, q in ph)}"
+        if n in ("daily", "hourly"): head += "\n   فواتير عندنا بس: " + str([(i[0], a[i].get("date"), a[i].get("hour"), a[i].get("branch")) for i in sorted(a.keys() - b.keys())][:5])
         return f"{head}\n   صفوف احنا {len(x)} المكتب {len(y)} | مشترك {len(a.keys() & b.keys())} عندنا بس {len(a.keys() - b.keys())} عندهم بس {len(b.keys() - a.keys())} | حقول مختلفة {dict(d)}"
     except Exception as e: return f"{n}: خطأ {type(e).__name__} {str(e)[:80]}"
 A, B = ("".join(os.environ[k].split()) for k in "AB"); print("نفس توكن البوت:", A == B)
