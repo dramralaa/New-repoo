@@ -26,7 +26,9 @@ def one(f):
         o, u = raw("T", "3pi-company/doom-data", op, "main"), raw("D", OUR, up, ref)
         g = lambda d: next((d[k] for k in ("generated_at", "fetched_at", "at") if d.get(k)), None)
         head = f"{n}: المكتب {g(o)} | احنا {g(u)} | آخر كتابة {last(op)}"
-        if not rows: return head
+        if not rows:
+            r = lambda d: {k: len(v["items"]) for k, v in d["promos"].items() if v.get("active")}
+            return f"{head}\n   عروض شغالة في الملف: احنا {len(r(u))} المكتب {len(r(o))} | الملف متطابق {o == u}"
         x, y = rows(u), rows(o)
         if key is None: key = ("id",) if all("id" in r for r in x + y) else None
         if key is None:
@@ -37,7 +39,7 @@ def one(f):
         if n == "daily":
             ph = [(a[i].get("ph"), b[i].get("ph")) for i in a.keys() & b.keys() if a[i].get("ph") != b[i].get("ph")]
             head += f"\n   بايع مختلف: عندنا {len({p for p, _ in ph})} اسم وعندهم {len({q for _, q in ph})} | فاضي عندهم {sum(not q for _, q in ph)} | نفس الاسم بعد التوحيد {sum(str(p).lower().replace('dr ', '').strip() == str(q).lower().replace('dr ', '').strip() for p, q in ph)} | فيه كلمة مدير {sum('مدير' in str(q) or 'manager' in str(q).lower() for _, q in ph)}"
-        if n in ("daily", "hourly"): head += "\n   فواتير عندنا بس: " + str([(i[0], a[i].get("date"), a[i].get("hour"), a[i].get("branch")) for i in sorted(a.keys() - b.keys())][:5])
+        if n in ("daily", "hourly"): head += "\n   فواتير عندنا بس: " + str([(i[0], a[i].get("date"), a[i].get("hour"), a[i].get("branch")) for i in sorted(a.keys() - b.keys())][:15])
         return f"{head}\n   صفوف احنا {len(x)} المكتب {len(y)} | مشترك {len(a.keys() & b.keys())} عندنا بس {len(a.keys() - b.keys())} عندهم بس {len(b.keys() - a.keys())} | حقول مختلفة {dict(d)}"
     except Exception as e: return f"{n}: خطأ {type(e).__name__} {str(e)[:80]}"
 A, B = ("".join(os.environ[k].split()) for k in "AB"); print("نفس توكن البوت:", A == B)
