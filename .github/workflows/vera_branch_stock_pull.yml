@@ -58,6 +58,7 @@ jobs:
           done
           exit 1
       - name: Telegram (فشل أول مرة / تعافي فقط)
+        if: ${{ false }}  # 29-12: رسايل تيليجرام فيرا كلها متوقفة من هنا. الرجوع: امسح السطر ده
         env:
           TG_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
