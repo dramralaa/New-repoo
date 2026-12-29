@@ -1,0 +1,46 @@
+name: "🔎 [3PI] فحص الإقفال (قراية بس)"
+# 29-12: قبل ما نقفل جدولاتنا. بيطبع أعداد وأسماء ملفات بس.
+on: {workflow_dispatch: {}}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Webhook
+        env: {A: "${{ secrets.TELEGRAM_TOKEN_DOOM }}", B: "${{ secrets.TELEGRAM_TOKEN }}"}
+        run: |
+          for n in A B; do T=$(printf '%s' "${!n}" | tr -d '[:space:]'); curl -s "https://api.telegram.org/bot$T/getWebhookInfo" | N=$n python3 -c "
+          import json,os,sys,time,urllib.parse as u
+          r=json.load(sys.stdin).get('result') or {}; h=u.urlparse(r.get('url') or '').hostname or ''
+          print(os.environ['N'],'فاضي' if not h else 'قديم (vercel)' if h.endswith('vercel.app') else 'المكتب' if h.endswith('3pico.com') or h.endswith('workers.dev') else 'عنوان تاني','pending',r.get('pending_update_count'),'آخر خطأ من',round((time.time()-r['last_error_date'])/60) if r.get('last_error_date') else '-','دقيقة')"; done
+      - name: Data
+        env: {T: "${{ secrets.C3PI_DATA_TOKEN }}", D: "${{ secrets.CROSS_REPO_TOKEN }}"}
+        run: |
+          git clone -q --depth 40 --filter=blob:none "https://x-access-token:${T}@github.com/3pi-company/doom-data.git" o
+          for f in data/rest_store/batch_expiry_doom.json data/rest_store/batch_expiry_vera.json; do
+            curl -sf -H "Authorization: Bearer $D" -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/dramralaa/juleb-daily-report/contents/$f?ref=claude/assortment-webhook-discovery-a4mxc6" -o $(basename $f); done
+          cat > c.py <<'P'
+          import json,collections,subprocess
+          i=lambda v:v[0] if isinstance(v,list) and v else (v.get("id") if isinstance(v,dict) else v)
+          for t,p in (("doom","o/data/batch_expiry_doom.json"),("vera","o/data/vera/batch_expiry.json")):
+              try:
+                  a,b=json.load(open(f"batch_expiry_{t}.json")),json.load(open(p))
+                  print(t,"ours",a.get("generated_at"),len(a["rows"]),"office",b.get("generated_at"),len(b.get("rows") or []),"fields",sorted(set(a["rows"][0])^set(b["rows"][0])))
+                  K="id" if all("id" in r for r in a["rows"][:5]+b["rows"][:5]) else None
+                  k=(lambda r:r["id"]) if K else (lambda r:(i(r["company_id"]),i(r["product_id"]),str(r.get("life_date")),str(r.get("name") or r.get("lot_id"))))
+                  A,B={k(r):r for r in a["rows"]},{k(r):r for r in b["rows"]}
+                  d=collections.Counter(f for x in A.keys()&B.keys() for f in A[x].keys()&B[x].keys() if A[x][f]!=B[x][f])
+                  print("  key",K or "مركب","keys",len(A),len(B),"common",len(A.keys()&B.keys()),"only_ours",len(A.keys()-B.keys()),"only_office",len(B.keys()-A.keys()),"field_diffs",dict(d))
+              except Exception as e: print(t,"error",type(e).__name__,e)
+          for n in ("data/live/offers_active.json","data/live/monthly_forecast.json","data/cache/monthly_forecast.json","data/cache/daily_sales.json","data/cache/hourly_sales.json","data/juleb_reports/doom_sales_by_category_mtd.json","data/hs_offer_items_doom.json"):
+              l=subprocess.run(["git","-C","o","log","-6","--format=%an|%cI","--",n],capture_output=True,text=True).stdout.split()
+              try: j=json.load(open("o/"+n)); g=next((j[k] for k in ("generated_at","fetched_at","at") if j.get(k)),None)
+              except Exception as e: g=type(e).__name__
+              print(n[5:],"gen",g,"|",[("احنا" if "doom-data-bot" in x else "المكتب")+x.split("|")[-1][5:16] for x in l if "|" in x])
+          pub=[x.strip() for x in open("o/_office/publish.txt") if x.strip() and x[0]!="#"]; print("publish",len(pub)); print("\n".join(pub))
+          import os,time
+          for r,_,fs in os.walk("o/data/juleb_reports"):
+              for f in sorted(fs):
+                  l=subprocess.run(["git","-C","o","log","-1","--format=%an|%cI","--",r[2:]+"/"+f],capture_output=True,text=True).stdout.strip(); print(f,"احنا" if "doom-data-bot" in l else "المكتب",l.split("|")[-1][:16])
+          P
+          python3 c.py
