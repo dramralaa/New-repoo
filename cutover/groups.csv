@@ -240,7 +240,7 @@ writers,hs_master_lookup.yml,active
 writers,hs_milk_box_offer_once.yml,active
 writers,hs_orders_api_capture.yml,active
 writers,hs_orders_api_probe.yml,active
-keep,hs_orders_sync.yml,active
+vera_sources,hs_orders_sync.yml,active
 writers,hs_partner_maxqty_probe.yml,active
 writers,hs_portal_bootstrap.yml,active
 writers,hs_portal_browser_probe.yml,active
@@ -276,7 +276,7 @@ writers,vera_jahez_hide_duplicates.yml,active
 writers,vera_jahez_item_probe.yml,active
 writers,vera_jahez_namelink_prices.yml,active
 writers,vera_jahez_offers.yml,active
-keep,vera_jahez_reconcile.yml,active
+vera_sources,vera_jahez_reconcile.yml,active
 writers,vera_jahez_set_images_once.yml,active
 writers,vera_jahez_sync.yml,active
 writers,vera_lot_settle_batch.yml,active

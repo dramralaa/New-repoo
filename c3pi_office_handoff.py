@@ -7,6 +7,19 @@ import datetime, fnmatch, json, os, sys
 MAX_AGE_MIN = 45
 KEEP = {"data/health/doom_data_push.json"}   # علامة الدفع بتاعتنا
 
+# 29-12: المكتب بينشرهم بنفسه ومصدرهم عندنا وقف أو هيقف، فما بيتدفعوش أبدًا (حتى لو نشر المكتب اتأخر). طلب المكتب 29-12 05:25
+RETIRED = {"data/vera/jahez_sync.json", "data/vera/delivery_audit.json", "data/vera/jahez_cancelled_orders.json", "data/vera/platform_orders.json",
+           "data/live/live_days.json", "data/stock_balance.json", "data/scraps_doom.json"}
+
+def retire(out):
+    gone = [r for r in sorted(RETIRED) if os.path.exists(os.path.join(out, r))]
+    for r in gone: os.remove(os.path.join(out, r))
+    print("retired: %d ملف ما بندفعهمش: %s" % (len(gone), " ".join(gone)))
+
+def left(out):
+    fs = sorted(os.path.relpath(os.path.join(r, f), out) for r, _, x in os.walk(out) for f in x)
+    print("left: %d ملف لسه من عندنا: %s" % (len(fs), " ".join(x[5:] for x in fs)))
+
 def main(dst, out, now=None):
     p = os.path.join(dst, "_office", "publish.txt")
     if not os.path.exists(p): print("handoff: مفيش publish.txt (الوضع العادي)"); return 0
@@ -24,5 +37,7 @@ def main(dst, out, now=None):
     print("handoff: %d ملف سايبينه للمكتب (%d سطر في القايمة، عمر LIVE %d د)" % (n, len(pats), age)); return n
 
 if __name__ == "__main__":
+    retire(sys.argv[2])
     try: main(sys.argv[1], sys.argv[2])
     except Exception as e: print("::warning::handoff اتخطى:", type(e).__name__)
+    left(sys.argv[2])
