@@ -184,14 +184,7 @@ jobs:
           json.dump(st, open(st_p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
           print("ok_any", ok_any, "done", done, {b: {k: v for k, v in p.items() if k != "sample_masked"} for b, p in probe.items()})
           PY
-      - name: "Upload raw artifact (1 day; has cost; not committed)"
-        if: always() && steps.gate.outputs.go == '1'
-        uses: actions/upload-artifact@v4
-        with:
-          name: offers-raw
-          path: /tmp/raw
-          retention-days: 1
-          if-no-files-found: ignore
+      # 29-12: رفع الخام artifact اتشال (فيه تكلفة والريبو عام)
       - name: Commit output + state
         if: always() && steps.gate.outputs.go == '1'
         env:
