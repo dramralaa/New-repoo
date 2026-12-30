@@ -1,0 +1,137 @@
+﻿category_id,Main Category (en),Sub-Category (en),التصنيف الرئيسي (عربي),التصنيف الفرعي (عربي),parent_id
+145,Baby Needs,,إحتياجات الأطفال,,
+969,Baby Needs,Baby Bottles & Soothers,إحتياجات الأطفال,رضاعات ولهايات الأطفال,145
+965,Baby Needs,Baby Diapers Size 0 To 2,إحتياجات الأطفال,حفاضات الاطفال قياس 0 الى 2,145
+966,Baby Needs,Baby Diapers Size 3 To 4,إحتياجات الأطفال,حفاضات الاطفال قياس 3 الى 4,145
+967,Baby Needs,Baby Diapers Size 5 & Up,إحتياجات الأطفال,حفاضات الاطفال قياس 5 وفوق,145
+964,Baby Needs,Baby Food & Tools,إحتياجات الأطفال,طعام الأطفال وأدواته,145
+28,Baby Needs,Baby Milk,إحتياجات الأطفال,حليب الأطفال,145
+971,Baby Needs,Baby Skin Care,إحتياجات الأطفال,العناية ببشرة الاطفال,145
+970,Baby Needs,Bathing Supplies,إحتياجات الأطفال,مستلزمات الاستحمام,145
+968,Baby Needs,Changing Supplies,إحتياجات الأطفال,مستلزمات التغيير,145
+366,Body Care,,العناية بالجسم,,
+692,Body Care,Body Butter,العناية بالجسم,زبدة الجسم,366
+694,Body Care,Body Creams & Lotions,العناية بالجسم,كريمات ومرطبات الجسم,366
+987,Body Care,Body Oil & Powder,العناية بالجسم,زيت و بودرة الجسم,366
+677,Body Care,Body Perfumes,العناية بالجسم,عطور الجسم,366
+986,Body Care,Hand & Foot Care,العناية بالجسم,العناية باليدين والقدمين,366
+988,Body Care,Sun Tanning,العناية بالجسم,التسمير,366
+1019,Chronic Disease Medications,,أدوية الأمراض المزمنة,,
+1026,Chronic Disease Medications,Cholesterol,أدوية الأمراض المزمنة,الكوليسترول,1019
+1022,Chronic Disease Medications,Diabetes Care,أدوية الأمراض المزمنة,رعاية مرضى السكري,1019
+1024,Chronic Disease Medications,Gastrointestinal,أدوية الأمراض المزمنة,الجهاز الهضمي,1019
+1027,Chronic Disease Medications,Heart & Circulatory Health,أدوية الأمراض المزمنة,صحة القلب والجهاز الدوري,1019
+1028,Chronic Disease Medications,Liver Support,أدوية الأمراض المزمنة,دعم الكبد,1019
+1025,Chronic Disease Medications,Nervous System,أدوية الأمراض المزمنة,الجهاز العصبي,1019
+1020,Chronic Disease Medications,Respiratory,أدوية الأمراض المزمنة,الجهاز التنفسي,1019
+1021,Chronic Disease Medications,Stomach & Colon Disorder,أدوية الأمراض المزمنة,المعدة واضطرابات القولون,1019
+1029,Chronic Disease Medications,Thyroid,أدوية الأمراض المزمنة,الغدة الدرقية,1019
+1023,Chronic Disease Medications,Urinary Tract,أدوية الأمراض المزمنة,المسالك البولية,1019
+991,Face Care,,العناية بالوجه,,
+685,Face Care,Eye Care,العناية بالوجه,العناية بمنطقة العين,991
+993,Face Care,Face Wash & Scrubs,العناية بالوجه,غسول ومقشر الوجه,991
+370,Face Care,Lip Care,العناية بالوجه,العناية بالشفاه,991
+690,Face Care,Skin Care Tools,العناية بالوجه,أدوات العناية بالبشرة,991
+687,Face Care,Skin Moisturizer,العناية بالوجه,مرطبات البشرة,991
+994,Face Care,Skin Treatments & Serum,العناية بالوجه,السيروم ومعالجات البشره,991
+688,Face Care,Sun Protection,العناية بالوجه,الوقاية من الشمس,991
+992,Face Care,Toner & Face Masks,العناية بالوجه,تونر وماسكات الوجه,991
+995,Face Care,Whitening,العناية بالوجه,التبييض,991
+2913,Flu & Allergies,,الإنفلونزا والحساسية,,
+2987,Flu & Allergy Essentials,,أساسيات الإنفلونزا والحساسية,,
+2989,Flu & Allergy Essentials,Allergy Medications,أساسيات الإنفلونزا والحساسية,أدوية الحساسية,2987
+2988,Flu & Allergy Essentials,Flu Medications,أساسيات الإنفلونزا والحساسية,أدوية الإنفلونزا,2987
+915,H+ Discounts,,عروض H+,,
+3539,H+ Discounts,H+ Offers,عروض H+,خصومات H+,915
+938,Hair Care,,العناية بالشعر,,
+674,Hair Care,Conditioner,العناية بالشعر,بلسم,938
+675,Hair Care,Hair & Scalp Treatment,العناية بالشعر,معالجات الشعر والفروة,938
+676,Hair Care,Hair Brushes & Accessories,العناية بالشعر,مشط الشعر و الإكسسوارات,938
+1040,Hair Care,Hair Coloring,العناية بالشعر,صبغات الشعر,938
+1041,Hair Care,Hair Nourishment,العناية بالشعر,تغذية الشعر,938
+1039,Hair Care,Hair Styling,العناية بالشعر,تصفيف الشعر,938
+1042,Hair Care,Hair Styling Devices,العناية بالشعر,أجهزة تصفيف الشعر,938
+673,Hair Care,Shampoo,العناية بالشعر,شامبو,938
+2911,Hajj Products,,مستلزمات الحج,,
+1003,Healthy Food,,الأغذية الصحية,,
+1007,Healthy Food,Healthy Breakfast,الأغذية الصحية,الفطور الصحي,1003
+1008,Healthy Food,Healthy Cooking,الأغذية الصحية,الطبخ الصحي,1003
+1006,Healthy Food,Healthy Drinks,الأغذية الصحية,المشروبات الصحية,1003
+45,Healthy Food,Honey,الأغذية الصحية,العسل,1003
+1005,Healthy Food,Snacks,الأغذية الصحية,وجبات خفيفة,1003
+1004,Healthy Food,Sport Supplements,الأغذية الصحية,المكملات الرياضية,1003
+1009,Healthy Food,Sugar Substitutes,الأغذية الصحية,بدائل السكر,1003
+3211,Healthy Products.,,منتجات صحية,,
+3205,Healthy Products.,Healthy Choices,منتجات صحية,خيارات صحية,3211
+1032,Home Health Care,,العناية الصحية المنزلية,,
+1036,Home Health Care,Braces & Supports,العناية الصحية المنزلية,الدعامات و الأربطة,1032
+850,Home Health Care,First Aid,العناية الصحية المنزلية,الإسعافات الأولية,1032
+1035,Home Health Care,Geriatric Care,العناية الصحية المنزلية,رعاية كبار السن,1032
+1034,Home Health Care,Health Monitor Devices,العناية الصحية المنزلية,أجهزة مراقبة الصحة,1032
+1037,Home Health Care,Home Care,العناية الصحية المنزلية,العناية المنزلية,1032
+1033,Home Health Care,Medical & Safety Supplies,العناية الصحية المنزلية,المستلزمات الطبية والوقائية,1032
+1038,Home Health Care,Wheelchairs & Canes,العناية الصحية المنزلية,الكراسي المتحركة والعكاز,1032
+1043,Intimate & Reproductive Health,,الصحة الحميمية والإنجابية,,
+1044,Intimate & Reproductive Health,Condoms,الصحة الحميمية والإنجابية,واقيات ذكرية,1043
+1046,Intimate & Reproductive Health,Lube & Gels & Oils,الصحة الحميمية والإنجابية,زيوت وجل ومزلقات,1043
+1047,Intimate & Reproductive Health,Performance Enhancers,الصحة الحميمية والإنجابية,معزز الأداء,1043
+1045,Intimate & Reproductive Health,Women's Reproductive Care,الصحة الحميمية والإنجابية,العناية الإنجابية للمرأة,1043
+996,Make-up & Accessories,,المكياج و الإكسسوارات,,
+998,Make-up & Accessories,Eyes & Brows Makeup,المكياج و الإكسسوارات,مكياج العيون والحواجب,996
+997,Make-up & Accessories,Face Makeup,المكياج و الإكسسوارات,مكياج الوجه,996
+1000,Make-up & Accessories,Lashes,المكياج و الإكسسوارات,الرموش,996
+999,Make-up & Accessories,Lenses & Solutions,المكياج و الإكسسوارات,العدسات ومحلول العدسات,996
+707,Make-up & Accessories,Lips Beauty Products,المكياج و الإكسسوارات,منتجات تجميل الشفاه,996
+1001,Make-up & Accessories,Makeup Remover,المكياج و الإكسسوارات,مزيل المكياج,996
+1002,Make-up & Accessories,Makeup Tools & Accessories,المكياج و الإكسسوارات,أدوات المكياج والأكسسوارات,996
+944,Make-up & Accessories,Nails,المكياج و الإكسسوارات,الأظافر,996
+1048,Men Essentials,,احتياجات الرجل,,
+1052,Men Essentials,Beard coloring,احتياجات الرجل,صبغات اللحية,1048
+1049,Men Essentials,Electric Shavers,احتياجات الرجل,ماكينات الحلاقة الكهربائية,1048
+1050,Men Essentials,Men's Blades & Razors,احتياجات الرجل,الشفرات والأمواس الرجالية,1048
+1051,Men Essentials,Shaving Needs,احتياجات الرجل,مستلزمات الحلاقة,1048
+68,Oral Care,,العناية بالفم,,
+974,Oral Care,Breathe Refreshers,العناية بالفم,منعشات رائحة الفم,68
+975,Oral Care,Dental Care,العناية بالفم,العناية بالأسنان,68
+972,Oral Care,Mouthwash,العناية بالفم,غسول الفم,68
+976,Oral Care,Toothbrush,العناية بالفم,فرش الأسنان,68
+977,Oral Care,Toothpaste,العناية بالفم,معجون الأسنان,68
+973,Oral Care,Whitening Toothpaste,العناية بالفم,معجون لتبييض الأسنان,68
+1010,Over-The-Counter,,أدوية العلاج الذاتي,,
+1011,Over-The-Counter,Baby Medications,أدوية العلاج الذاتي,أدوية الطفل,1010
+1012,Over-The-Counter,Cold & Cough & Allergy,أدوية العلاج الذاتي,الزكام والسعال والحساسية,1010
+1013,Over-The-Counter,Eye & Ear & Nose,أدوية العلاج الذاتي,العين والأذن والأنف,1010
+1015,Over-The-Counter,Muscle Pain Relief,أدوية العلاج الذاتي,تخفيف الام العضلات,1010
+846,Over-The-Counter,Pain Relief,أدوية العلاج الذاتي,مسكنات الألم,1010
+1014,Over-The-Counter,Pregnancy & Fertility,أدوية العلاج الذاتي,الحمل والخصوبة,1010
+1017,Over-The-Counter,Skin Medications,أدوية العلاج الذاتي,أدوية الجلدية,1010
+1016,Over-The-Counter,Sleep & Relaxation Improvement,أدوية العلاج الذاتي,مساعدات النوم والاسترخاء,1010
+1018,Over-The-Counter,Smoking Cessation,أدوية العلاج الذاتي,الإقلاع عن التدخين,1010
+1970,Personal Care,,العناية الشخصية,,
+702,Personal Care,Deodorant,العناية الشخصية,مزيل العرق,1970
+989,Personal Care,Ear Care,العناية الشخصية,العناية بالأذن,1970
+704,Personal Care,Hand Wash,العناية الشخصية,غسول اليدين,1970
+679,Personal Care,Perfumes,العناية الشخصية,العطور,1970
+990,Personal Care,Travel Essentials,العناية الشخصية,احتياجات السفر,1970
+671,Showers & Spa,,الاستحمام و السبا,,
+699,Showers & Spa,Bar Soap,الاستحمام و السبا,صابون,671
+700,Showers & Spa,Body Scrub,الاستحمام و السبا,مقشر الجسم,671
+697,Showers & Spa,Salt & Bubble Bath,الاستحمام و السبا,ملح وفقاعات الإستحمام,671
+698,Showers & Spa,Shower Gel & Body Wash,الاستحمام و السبا,غسول الجسم و جل الإستحمام,671
+985,Showers & Spa,Showering Accessories,الاستحمام و السبا,اكسسوارات الاستحمام,671
+3607,Summer Needs,,احتياجات الصيف,,
+3608,Summer Needs,Sunscreens,احتياجات الصيف,واقيات الشمس,3607
+2258,Summer Needs,Tan Products,احتياجات الصيف,منتجات التان,3607
+412,Vitamins & Supplements,,الفيتامينات والمكملات الغذائية,,
+1031,Vitamins & Supplements,Kids Vitamins,الفيتامينات والمكملات الغذائية,فيتامينات الأطفال,412
+1030,Vitamins & Supplements,Minerals,الفيتامينات والمكملات الغذائية,المعادن,412
+953,Vitamins & Supplements,Supplements,الفيتامينات والمكملات الغذائية,المكملات الغذائية,412
+851,Vitamins & Supplements,Vitamins,الفيتامينات والمكملات الغذائية,الفيتامينات,412
+978,Women & Maternity Essentials,,احتياجات المرأة والأمومة,,
+979,Women & Maternity Essentials,Feminine Blades & Razors,احتياجات المرأة والأمومة,الشفرات والأمواس النسائية,978
+980,Women & Maternity Essentials,Hair Removal,احتياجات المرأة والأمومة,مزيلات الشعر,978
+984,Women & Maternity Essentials,Maternity Needs,احتياجات المرأة والأمومة,احتياجات الأمومة,978
+983,Women & Maternity Essentials,Women's Daily Pads,احتياجات المرأة والأمومة,الفوط النسائية اليومية,978
+981,Women & Maternity Essentials,Women's Intimate Care,احتياجات المرأة والأمومة,عناية المرأة الحميمة,978
+982,Women & Maternity Essentials,Women's Pads,احتياجات المرأة والأمومة,الفوط النسائية,978
+796,Your Top Items,,منتجاتك الرائجة,,
