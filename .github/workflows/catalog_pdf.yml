@@ -1,0 +1,19 @@
+name: "📕 صور من كتالوج شركة"
+on: {workflow_dispatch: {}}
+permissions: {contents: read}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git clone -q --depth 1 --filter=blob:none --sparse "https://x-access-token:${D}@github.com/dramralaa/treasure-exchange.git" x
+          git -C x sparse-checkout set to_3pi/v240_treasure_fill_2026-12-30/pages
+          pip install -q pymupdf
+        env: {D: "${{ secrets.CROSS_REPO_TOKEN }}"}
+      - run: python3 catalog_pdf.py
+      - run: |
+          cd x; git config user.name treasure-bot; git config user.email bot@users.noreply.github.com
+          git add to_3pi/v240_treasure_fill_2026-12-30/pages; git diff --cached --quiet && exit 0; git commit -qm "v240: صور من صفحات محددة"
+          for i in 1 2 3 4 5; do git push -q origin HEAD:main 2>/dev/null && exit 0; sleep 4; git pull -q --rebase origin main; done; exit 1
