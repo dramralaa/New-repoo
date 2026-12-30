@@ -13,6 +13,10 @@ def one(d):
         except ValueError: j = None
         if isinstance(j, dict) and "products" in j:
             o["platform"] = "shopify"; v = [x for i in j["products"] for x in i.get("variants") or []]; o["n"] = len(v); o["barcode"] = sum(dig(x.get("barcode")) or dig(x.get("sku")) for x in v); return o
+        time.sleep(2); r = requests.get(f"https://{d}/api/v1/products/", params={"page": 1, "page_size": 50}, headers=UA, timeout=15)
+        try: j = r.json()
+        except ValueError: j = None
+        if isinstance(j, dict) and "results" in j: o["platform"] = "zid"; o["n"] = len(j["results"]); o["total"] = j.get("count"); o["barcode"] = sum(dig(x.get("barcode")) or dig(x.get("sku")) for x in j["results"]); return o
         time.sleep(2); r = requests.get(f"https://{d}/wp-json/wc/store/v1/products", params={"per_page": 50}, headers=UA, timeout=15)
         try: j = r.json()
         except ValueError: j = None
