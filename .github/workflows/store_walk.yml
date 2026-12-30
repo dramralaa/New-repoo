@@ -9,7 +9,7 @@ jobs:
   w:
     runs-on: ubuntu-latest
     timeout-minutes: 75
-    strategy: {fail-fast: false, max-parallel: 12, matrix: {d: "${{ fromJSON(inputs.domains) }}"}}
+    strategy: {fail-fast: false, max-parallel: 5, matrix: {d: "${{ fromJSON(inputs.domains) }}"}}
     steps:
       - uses: actions/checkout@v4
       - run: |
