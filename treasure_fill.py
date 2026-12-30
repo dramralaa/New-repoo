@@ -3,7 +3,7 @@
 import base64, hashlib, html, io, json, os, re, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
-OUT = "x/to_3pi/v240_treasure_fill_2026-12-30"; SH, N = int(os.environ["SHARD"]), int(os.environ["SHARDS"]); LIM = int(os.environ.get("LIMIT", "10")); PRI = [int(c) for c in os.environ.get("PRI", "1")]
+OUT = "x/to_3pi/v240_treasure_fill_2026-12-30" + ("/" + os.environ["SUB"] if os.environ.get("SUB") else ""); SH, N = int(os.environ["SHARD"]), int(os.environ["SHARDS"]); LIM = int(os.environ.get("LIMIT", "10")); PRI = [int(c) for c in os.environ.get("PRI", "1")]
 GK, QK = "".join(os.environ["GEMINI_API_KEY2"].split()), "".join(os.environ["GROQ_API_KEY"].split()); T0 = time.time(); MAXS = int(os.environ.get("MAXSEC", "1200"))
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36", "Accept-Language": "ar,en;q=0.8"}
 SKIP = re.compile(r"amazon\.|noon\.com|ebay\.|pinterest|facebook|instagram|tiktok|youtube|openfoodfacts|openbeautyfacts|openproductsfacts|alibaba|aliexpress|temu|hungerstation|jahez|barcodelookup|upcitemdb|go-upc|wikipedia|adam\.sa|zh\.sa", re.I)
