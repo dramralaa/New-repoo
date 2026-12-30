@@ -9,3 +9,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 c3pi_closing_check.py
         env: {T: "${{ secrets.C3PI_DATA_TOKEN }}", D: "${{ secrets.CROSS_REPO_TOKEN }}", A: "${{ secrets.TELEGRAM_TOKEN_DOOM }}", B: "${{ secrets.TELEGRAM_TOKEN }}"}
+      - run: python3 c3pi_freshness.py
+        env: {T: "${{ secrets.C3PI_DATA_TOKEN }}"}
