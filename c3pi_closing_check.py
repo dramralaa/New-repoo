@@ -40,6 +40,10 @@ def one(f):
             ph = [(a[i].get("ph"), b[i].get("ph")) for i in a.keys() & b.keys() if a[i].get("ph") != b[i].get("ph")]
             head += f"\n   بايع مختلف: عندنا {len({p for p, _ in ph})} اسم وعندهم {len({q for _, q in ph})} | فاضي عندهم {sum(not q for _, q in ph)} | نفس الاسم بعد التوحيد {sum(str(p).lower().replace('dr ', '').strip() == str(q).lower().replace('dr ', '').strip() for p, q in ph)} | فيه كلمة مدير {sum('مدير' in str(q) or 'manager' in str(q).lower() for _, q in ph)}"
         if n in ("daily", "hourly"): head += "\n   فواتير عندنا بس: " + str([(i[0], a[i].get("date"), a[i].get("hour"), a[i].get("branch")) for i in sorted(a.keys() - b.keys())][:15])
+        if n == "offers":
+            z = [(a[i], b[i]) for i in a.keys() & b.keys() if a[i].get("price_after") != b[i].get("price_after") or a[i].get("discount_amount") != b[i].get("discount_amount")]
+            rat = lambda p, q: round((q.get("price_after") or 0) / (p.get("price_after") or 1), 2)
+            head += "\n   فروق العروض: بالعرض " + str(collections.Counter(str(p.get("promotion_code")) for p, _ in z).most_common(8)) + " | بالفرع " + str(collections.Counter(p["b"] for p, _ in z)) + " | أصناف " + str(sorted({str(p.get("product_code")) for p, _ in z})[:30]) + " | نسبة السعر " + str(collections.Counter(rat(p, q) for p, q in z).most_common(8)) + " | فرق أكبر من ريال " + str(sum(abs((p.get("price_after") or 0) - (q.get("price_after") or 0)) > 1 for p, q in z))
         return f"{head}\n   صفوف احنا {len(x)} المكتب {len(y)} | مشترك {len(a.keys() & b.keys())} عندنا بس {len(a.keys() - b.keys())} عندهم بس {len(b.keys() - a.keys())} | حقول مختلفة {dict(d)}"
     except Exception as e: return f"{n}: خطأ {type(e).__name__} {str(e)[:80]}"
 A, B = ("".join(os.environ[k].split()) for k in "AB"); print("نفس توكن البوت:", A == B)
