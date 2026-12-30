@@ -1,0 +1,30 @@
+name: "🗂️ أقسام هنجر للكنز"
+on:
+  workflow_dispatch:
+    inputs:
+      limit: {default: "40"}
+      pri: {default: "1"}
+      shards: {default: "[0]"}
+      n: {default: "1"}
+      par: {default: "3"}
+      mode: {default: "ai"}
+      maxsec: {default: "1200"}
+permissions: {contents: read}
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: {fail-fast: false, matrix: {s: "${{ fromJSON(inputs.shards) }}"}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git clone -q --depth 1 --filter=blob:none --sparse "https://x-access-token:${D}@github.com/dramralaa/treasure-exchange.git" x
+          git -C x sparse-checkout set to_3pi/v240_treasure_fill_2026-12-30
+          pip install -q pillow
+        env: {D: "${{ secrets.CROSS_REPO_TOKEN }}"}
+      - run: python3 treasure_cats.py
+        env: {GEMINI_API_KEY2: "${{ secrets.GEMINI_API_KEY2 }}", GROQ_API_KEY: "${{ secrets.GROQ_API_KEY }}", SHARD: "${{ matrix.s }}", SHARDS: "${{ inputs.n }}", LIMIT: "${{ inputs.limit }}", PRI: "${{ inputs.pri }}", PAR: "${{ inputs.par }}", MAXSEC: "${{ inputs.maxsec }}", MODE: "${{ inputs.mode }}"}
+      - run: |
+          cd x; git config user.name treasure-bot; git config user.email bot@users.noreply.github.com
+          git add to_3pi/v240_treasure_fill_2026-12-30; git diff --cached --quiet && exit 0; git commit -qm "v240: أسماء وتصنيف"
+          for i in 1 2 3 4 5 6; do git push -q origin HEAD:main 2>/dev/null && exit 0; sleep $((RANDOM % 6 + 2)); git pull -q --rebase origin main; done; exit 1
