@@ -7,6 +7,8 @@ for n, c in enumerate(json.load(open(D + "/catalog.json"))):
     if r.returncode: print("ما فتحش", n, r.stderr[-120:]); continue
     b = open(f"c{n}.pdf", "rb").read()
     d = fitz.open(stream=b, filetype="pdf"); print("كتالوج", n, "صفحات", len(d), "ميجا", len(b) >> 20)
+    for k in c.get("crops", []):  # قصة بدقة عالية: page, box بالنقط, f
+        z = 432; d[k["page"]].get_pixmap(dpi=z, clip=fitz.Rect(*k["box"])).save(f"{D}/cat/{k['f']}", jpg_quality=92); print("قصة", k["f"])
     for i, p in enumerate(d):
         t = p.get_text()
         for s in c["codes"]:
