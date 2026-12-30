@@ -9,7 +9,7 @@ on:
       par: {default: "3"}
       mode: {default: "ai"}
       maxsec: {default: "1200"}
-      script: {type: choice, options: [treasure_cats, treasure_brand], default: treasure_cats}
+      script: {type: choice, options: [treasure_cats, treasure_brand, treasure_desc], default: treasure_cats}
 permissions: {contents: read}
 jobs:
   fill:
