@@ -9,6 +9,7 @@ on:
       par: {default: "3"}
       mode: {default: "ai"}
       maxsec: {default: "1200"}
+      script: {type: choice, options: [treasure_cats, treasure_brand], default: treasure_cats}
 permissions: {contents: read}
 jobs:
   fill:
@@ -22,8 +23,8 @@ jobs:
           git -C x sparse-checkout set to_3pi/v240_treasure_fill_2026-12-30
           pip install -q pillow
         env: {D: "${{ secrets.CROSS_REPO_TOKEN }}"}
-      - run: python3 treasure_cats.py
-        env: {GEMINI_API_KEY2: "${{ secrets.GEMINI_API_KEY2 }}", GROQ_API_KEY: "${{ secrets.GROQ_API_KEY }}", SHARD: "${{ matrix.s }}", SHARDS: "${{ inputs.n }}", LIMIT: "${{ inputs.limit }}", PRI: "${{ inputs.pri }}", PAR: "${{ inputs.par }}", MAXSEC: "${{ inputs.maxsec }}", MODE: "${{ inputs.mode }}"}
+      - run: python3 "$SCRIPT.py"
+        env: {SCRIPT: "${{ inputs.script }}", GEMINI_API_KEY2: "${{ secrets.GEMINI_API_KEY2 }}", GROQ_API_KEY: "${{ secrets.GROQ_API_KEY }}", SHARD: "${{ matrix.s }}", SHARDS: "${{ inputs.n }}", LIMIT: "${{ inputs.limit }}", PRI: "${{ inputs.pri }}", PAR: "${{ inputs.par }}", MAXSEC: "${{ inputs.maxsec }}", MODE: "${{ inputs.mode }}"}
       - run: |
           cd x; git config user.name treasure-bot; git config user.email bot@users.noreply.github.com
           git add to_3pi/v240_treasure_fill_2026-12-30; git diff --cached --quiet && exit 0; git commit -qm "v240: أسماء وتصنيف"
