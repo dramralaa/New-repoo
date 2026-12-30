@@ -52,7 +52,10 @@ def main():
     try: t = S.get(f"https://{D}/ar", headers={"User-Agent": UA["User-Agent"]}, timeout=30); t = t.text if t.status_code == 200 else S.get(f"https://{D}/", headers={"User-Agent": UA["User-Agent"]}, timeout=30).text
     except requests.RequestException: rep["stop"] = "unreachable"; return
     m = re.search(r'"store":\{"id":(\d+)', t)
-    if m: rep["platform"] = "salla"; return salla(m[1])
+    if m:
+        rep["platform"] = "salla"   # 30-12: واجهة سلة بترد 429 بعد صفحة واحدة، فالسحب منها واقف لحد ما يتقرر غير كده
+        if os.environ.get("SALLA") != "1": rep["stop"] = "salla_paused"; return
+        return salla(m[1])
     j = J(get(f"https://{D}/products.json", p={"limit": 250, "page": 1}))
     if isinstance(j, dict) and "products" in j:
         rep["platform"] = "shopify"; pg = 1
