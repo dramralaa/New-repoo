@@ -3,8 +3,9 @@ import json, os, re, subprocess, sys, urllib.request
 import fitz
 D = "x/to_3pi/v240_treasure_fill_2026-12-30/pages"; os.makedirs(D + "/cat", exist_ok=True); out = []
 for n, c in enumerate(json.load(open(D + "/catalog.json"))):
-    try: b = urllib.request.urlopen(urllib.request.Request(c["url"], headers={"User-Agent": "Mozilla/5.0"}), timeout=180).read()
-    except Exception as e: print("ما فتحش", n, type(e).__name__, getattr(e, "code", "")); continue
+    r = subprocess.run(["curl", "-sSfL", "--http1.1", "-A", "Mozilla/5.0", "--retry", "8", "--retry-all-errors", "-C", "-", "--max-time", "150", "-o", f"c{n}.pdf", c["url"]], capture_output=True, text=True)
+    if r.returncode: print("ما فتحش", n, r.stderr[-120:]); continue
+    b = open(f"c{n}.pdf", "rb").read()
     d = fitz.open(stream=b, filetype="pdf"); print("كتالوج", n, "صفحات", len(d), "ميجا", len(b) >> 20)
     for i, p in enumerate(d):
         t = p.get_text()
