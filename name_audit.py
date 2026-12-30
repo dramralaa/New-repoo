@@ -10,8 +10,12 @@ RUN = os.environ["GITHUB_RUN_ID"]
 def batch(a):
     i, n, B = a
     q = """You check Arabic product names shown to shoppers of Saudi pharmacies against the English name of the same item.
-Report ONLY items whose Arabic name would mislead or confuse a shopper: a brand translated by meaning instead of written by sound, a wrong product type, nonsense words from machine translation, a different number, size, strength or shade, or an anatomical or medical word that is wrong.
-Do NOT report: names that are only short, word order, spelling variants, missing size, mixed English and Arabic, or style.
+Report ONLY serious mistakes, expect fewer than 1 in 12:
+- a brand translated by its dictionary meaning instead of written by sound (Pigeon as "الحمام", Parachute as "المظلي", One Alpha as "واحد ألفا")
+- a wrong product type or another brand's product (conditioner called shampoo, brush called bottle)
+- machine translation nonsense, or a wrong body part or medical word (cervical collar called "عنق الرحم")
+- a number that CONTRADICTS the English one: other strength, size, count or shade
+Do NOT report: a detail missing from the Arabic name, an extra detail, missing size, spelling variants, capsule/tablet wording, unit spelling, word order, brand missing, English words or digits inside the Arabic, or a benefit described in other words. If the Arabic name still points a shopper to the right product, do not report it.
 For each reported item write a corrected Arabic name: brand by sound as Saudi stores write it, right product type, same numbers and size as the English name, Western digits, no commas, no medical claims.
 Reply with ONLY a JSON array of {"n":number,"problem":"few words in English","kind":"brand_translated|wrong_product|nonsense|number_mismatch|medical_word","fixed_ar":"..."}. Reply [] when all are fine.
 Items:
