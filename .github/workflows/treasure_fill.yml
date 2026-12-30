@@ -7,6 +7,7 @@ on:
       shards: {default: "[0]"}
       n: {default: "1"}
       par: {default: "3"}
+      mode: {default: "ai"}
       maxsec: {default: "1200"}
 permissions: {contents: read}
 jobs:
@@ -22,7 +23,7 @@ jobs:
           pip install -q pillow
         env: {D: "${{ secrets.CROSS_REPO_TOKEN }}"}
       - run: python3 treasure_fill.py
-        env: {GEMINI_API_KEY2: "${{ secrets.GEMINI_API_KEY2 }}", GROQ_API_KEY: "${{ secrets.GROQ_API_KEY }}", SHARD: "${{ matrix.s }}", SHARDS: "${{ inputs.n }}", LIMIT: "${{ inputs.limit }}", PRI: "${{ inputs.pri }}", PAR: "${{ inputs.par }}", MAXSEC: "${{ inputs.maxsec }}"}
+        env: {GEMINI_API_KEY2: "${{ secrets.GEMINI_API_KEY2 }}", GROQ_API_KEY: "${{ secrets.GROQ_API_KEY }}", SHARD: "${{ matrix.s }}", SHARDS: "${{ inputs.n }}", LIMIT: "${{ inputs.limit }}", PRI: "${{ inputs.pri }}", PAR: "${{ inputs.par }}", MAXSEC: "${{ inputs.maxsec }}", MODE: "${{ inputs.mode }}"}
       - run: |
           cd x; git config user.name treasure-bot; git config user.email bot@users.noreply.github.com
           git add to_3pi/v240_treasure_fill_2026-12-30; git diff --cached --quiet && exit 0; git commit -qm "v240: نتايج بحث الصور"

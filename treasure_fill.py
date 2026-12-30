@@ -39,6 +39,7 @@ def groq(it):
     with LK: stat["groq_tokens"] = stat.get("groq_tokens", 0) + d.get("usage", {}).get("total_tokens", 0)
     return js(d["choices"][0]["message"].get("content"))
 last, HK = {}, {}
+HINT = json.load(open(OUT + "/hints.json")) if os.environ.get("MODE") == "hints" else {}
 def get(u, n=3_000_000):
     h = urllib.parse.urlsplit(u).hostname or ""
     if not u.startswith("http") or h in HB or SKIP.search(u): return None, None
@@ -81,9 +82,15 @@ Use "yes" only if brand, product line, variant and any visible size agree with o
         except Exception: continue
 def one(it):
     if time.time() - T0 > MAXS or stop.get("groq"): return None
-    g = groq(it)
-    if g is None and stop.get("groq"): return None
+    hs = HINT.get(it["bc"]) or []; g = None
+    if not HINT:
+        g = groq(it)
+        if g is None and stop.get("groq"): return None
     res = {"bc": it["bc"], "g": g, "status": "not_found"}; cands = []
+    if hs: res["stores"] = hs
+    for x in hs:
+        cands += [dict(page=x["url"], title=x["name"], exact=True, img=i) for i in x["imgs"][:1]] or [{**c, "exact": True} for c in (page(x["url"], it) if x["url"] else [])[:1]]
+        if len(cands) >= 3: break
     for u in [u for u in (g or {}).get("page_urls") or [] if isinstance(u, str)][:4]:
         cands += page(u, it)
         if any(c["exact"] for c in cands): break
@@ -105,7 +112,8 @@ def one(it):
     inc("R_" + res["status"]); print(it["bc"], res["status"], len(cands), flush=True); return res
 if __name__ == "__main__":
     L = [e for e in json.load(open(OUT + "/input.json")) if e["p"] in PRI]; seen = set(); os.makedirs(OUT + "/res", exist_ok=True)
-    for f in os.listdir(OUT + "/res"): seen |= {r["bc"] for r in json.load(open(f"{OUT}/res/{f}"))}
+    for f in os.listdir(OUT + "/res"): seen |= {r["bc"] for r in json.load(open(f"{OUT}/res/{f}")) if HINT and (r.get("stores") or r["status"] == "ready") or not HINT}
+    if HINT: L = [e for e in L if e["bc"] in HINT]
     L = [e for i, e in enumerate(L) if i % N == SH and e["bc"] not in seen][:LIM]; print("هيتشغل على", len(L))
     with ThreadPoolExecutor(int(os.environ.get("PAR", "3"))) as ex: R = [r for r in ex.map(one, L) if r]
     json.dump(R, open(f"{OUT}/res/{os.environ['GITHUB_RUN_ID']}_{SH}.json", "w"), ensure_ascii=False, indent=0)
