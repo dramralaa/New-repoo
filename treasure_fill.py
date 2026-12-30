@@ -6,7 +6,7 @@ from PIL import Image
 OUT = "x/to_3pi/v240_treasure_fill_2026-12-30" + ("/" + os.environ["SUB"] if os.environ.get("SUB") else ""); SH, N = int(os.environ["SHARD"]), int(os.environ["SHARDS"]); LIM = int(os.environ.get("LIMIT", "10")); PRI = [int(c) for c in os.environ.get("PRI", "1")]
 GK, QK = "".join(os.environ["GEMINI_API_KEY2"].split()), "".join(os.environ["GROQ_API_KEY"].split()); T0 = time.time(); MAXS = int(os.environ.get("MAXSEC", "1200"))
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36", "Accept-Language": "ar,en;q=0.8"}
-SKIP = re.compile(r"amazon\.|noon\.com|ebay\.|pinterest|facebook|instagram|tiktok|youtube|openfoodfacts|openbeautyfacts|openproductsfacts|alibaba|aliexpress|temu|hungerstation|jahez|barcodelookup|upcitemdb|go-upc|wikipedia|adam\.sa|zh\.sa", re.I)
+SKIP = re.compile(r"amazon\.|noon\.com|ebay\.|pinterest|facebook|instagram|tiktok|youtube|openfoodfacts|openbeautyfacts|openproductsfacts|alibaba|aliexpress|temu|hungerstation|jahez|barcodelookup|upcitemdb|go-upc|wikipedia|adam\.sa|zh\.sa|mawaredalhijaz|rawatalwatad|openpetfood", re.I)
 stat = {}; LK = threading.Lock(); HL, HB = {}, set(); stop = {}
 def inc(k):
     with LK: stat[k] = stat.get(k, 0) + 1
@@ -34,7 +34,11 @@ def js(t):
     except Exception: return None
 def groq(it):
     q = f"Find the retail product with barcode (GTIN/EAN) {it['bc']}. Our label for it: \"{it['name']}\". Search the web for the barcode number first, then for the product name. Prefer the brand's own site or a pharmacy or supermarket product page that shows this exact size and shade. Never guess. Reply with ONLY this JSON as your final answer, no other tools: {{\"found\":true,\"brand\":\"\",\"name_en\":\"\",\"name_ar\":\"\",\"size\":\"\",\"page_urls\":[\"up to 4 direct product page URLs\"]}}"
-    d = post("https://api.groq.com/openai/v1/chat/completions", {"model": "openai/gpt-oss-20b", "messages": [{"role": "user", "content": q}], "tools": [{"type": "browser_search"}], "reasoning_effort": "low", "max_completion_tokens": 3000}, {"Authorization": "Bearer " + QK}, "groq")
+    d = None
+    for m in ("openai/gpt-oss-20b", "openai/gpt-oss-120b"):
+        d = post("https://api.groq.com/openai/v1/chat/completions", {"model": m, "messages": [{"role": "user", "content": q}], "tools": [{"type": "browser_search"}], "reasoning_effort": "low", "max_completion_tokens": 3000}, {"Authorization": "Bearer " + QK}, m)
+        if d: break
+    if all(stop.get(m) for m in ("openai/gpt-oss-20b", "openai/gpt-oss-120b")): stop["groq"] = 1
     if not d: return None
     with LK: stat["groq_tokens"] = stat.get("groq_tokens", 0) + d.get("usage", {}).get("total_tokens", 0)
     return js(d["choices"][0]["message"].get("content"))
